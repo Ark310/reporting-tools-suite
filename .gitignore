@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/out/
+dist/
+*.spec.bak
+# PII / runtime data — never commit
+tests/golden/.data/
+docs/user-guide/raw-screens/
+output/
+**/state/
+*.log
+client_key.json
+.playwright-mcp/

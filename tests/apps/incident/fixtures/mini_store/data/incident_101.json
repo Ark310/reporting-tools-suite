@@ -1,0 +1,12 @@
+{
+  "incident_id": "101", "portal_id": "10001", "title": "SAMPLE-1 - Sample Client A - late response",
+  "client_name": "Sample Client A", "status": "Closed", "assigned_to": "Resolver One",
+  "severity": "Minor", "category": "Policy Breach", "discovered_by": "CSQA",
+  "created_date": "2026-01-05", "created_by": "Creator One", "updated_by": "Resolver One",
+  "description": "No reply after several follow-ups.",
+  "initial_review_results": "Process gap identified.",
+  "resolution_immediate_actions": "We added dashboard widgets and assigned a PM to follow up regularly. Great improvement.",
+  "fault_details": [{"individual": "Person X", "marked_by": "Reviewer A", "fault": null, "reason": "Negligence", "comment": ""}],
+  "content_hash": "sha256:aaa", "observed_closed_at": "2026-01-15",
+  "first_seen": "2026-01-05", "last_seen": "2026-01-15", "scraped_at": "2026-01-15"
+}

@@ -1,0 +1,56 @@
+<!doctype html><html><head><title>Incident Detail - Support Portal</title></head>
+<body>
+  <!-- Synthetic fixture: mirrors the live Angular DOM STRUCTURE only. All values
+       are fake test data — no real incident/customer/employee information. -->
+  <div class="field-group">
+    <div class="text-gray-700"><span class="floating-input-label">Portal ID</span></div>
+    <div class="floating-input has-value"><input class="floating-input-field" type="text" disabled value="10001"></div>
+  </div>
+  <app-searchable-dropdown label="Client Name"><div class="floating-dropdown">
+    <span class="floating-dropdown-label">Client Name</span>
+    <span class="floating-dropdown-value"> Sample Client Co </span></div></app-searchable-dropdown>
+  <app-searchable-dropdown label="Incident Status"><div class="floating-dropdown">
+    <span class="floating-dropdown-label">Incident Status</span>
+    <span class="floating-dropdown-value"> Closed </span></div></app-searchable-dropdown>
+  <app-searchable-dropdown label="Assigned To"><div class="floating-dropdown">
+    <span class="floating-dropdown-label">Assigned To</span>
+    <span class="floating-dropdown-value"> Select assigned to </span></div></app-searchable-dropdown>
+  <app-searchable-dropdown label="Severity"><div class="floating-dropdown">
+    <span class="floating-dropdown-label">Severity</span>
+    <span class="floating-dropdown-value"> Minor </span></div></app-searchable-dropdown>
+  <app-searchable-dropdown label="Category"><div class="floating-dropdown">
+    <span class="floating-dropdown-label">Category</span>
+    <span class="floating-dropdown-value"> Policy Breach </span></div></app-searchable-dropdown>
+  <app-searchable-dropdown label="Discovered By"><div class="floating-dropdown">
+    <span class="floating-dropdown-label">Discovered By</span>
+    <span class="floating-dropdown-value"> CSQA </span></div></app-searchable-dropdown>
+  <div class="field-group">
+    <div class="text-gray-700"><span class="floating-input-label">Created Date</span></div>
+    <div class="floating-input has-value"><input class="floating-input-field" type="text" disabled value="01/15/2026"></div>
+  </div>
+  <div class="field-group">
+    <div class="text-gray-700"><span class="floating-input-label">Created By</span></div>
+    <div class="floating-input has-value"><input class="floating-input-field" type="text" disabled value="Test Creator"></div>
+  </div>
+  <div class="field-group">
+    <div class="text-gray-700"><span class="floating-input-label">Updated By</span></div>
+    <div class="floating-input has-value"><input class="floating-input-field" type="text" disabled value="Test Updater"></div>
+  </div>
+  <div><label>Description</label>
+    <textarea disabled>Sample description text for fixture testing.</textarea></div>
+  <div><label>Initial Review Results</label>
+    <textarea>Sample initial review note.</textarea></div>
+  <div><label>Resolution / Immediate Actions</label>
+    <textarea>Added some sample dashboard widgets.</textarea></div>
+  <table>
+    <thead><tr><th>Individual</th><th>Marked By</th><th>Fault</th><th>Reason</th><th>Comment</th><th>Actions</th></tr></thead>
+    <tbody><tr>
+      <td><app-searchable-dropdown label="Individual"><span class="floating-dropdown-value">Select individual</span></app-searchable-dropdown></td>
+      <td><app-searchable-dropdown label="Marked By"><span class="floating-dropdown-value">Sample Reviewer</span></app-searchable-dropdown></td>
+      <td><app-searchable-dropdown label="Fault"><span class="floating-dropdown-value">Select fault</span></app-searchable-dropdown></td>
+      <td><app-searchable-dropdown label="Reason"><span class="floating-dropdown-value">Negligence</span></app-searchable-dropdown></td>
+      <td><input type="text" value=""></td>
+      <td><button>x</button></td>
+    </tr></tbody>
+  </table>
+</body></html>

@@ -1,0 +1,11 @@
+{
+  "incident_id": "102", "portal_id": "10002", "title": "SAMPLE-2 - Sample Client B - config issue",
+  "client_name": "Sample Client B", "status": "Review", "assigned_to": null,
+  "severity": "Major", "category": "QA Issue", "discovered_by": "Client",
+  "created_date": "2026-02-10", "created_by": "Creator Two", "updated_by": "Resolver Two",
+  "description": "Terrible outcome, everything is broken and delayed.",
+  "initial_review_results": "", "resolution_immediate_actions": "",
+  "fault_details": [{"individual": "Person X", "marked_by": "Reviewer B", "fault": null, "reason": "Oversight", "comment": ""}],
+  "content_hash": "sha256:bbb", "observed_closed_at": null,
+  "first_seen": "2026-02-10", "last_seen": "2026-02-10", "scraped_at": "2026-02-10"
+}
