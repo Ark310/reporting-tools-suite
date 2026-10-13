@@ -143,7 +143,10 @@ def _safe_fill(field: Locator, value: str, *, timeout_ms: int) -> None:
             return
         except Exception as e:
             # Strip the value out of the exception message before re-raising
-            msg = str(e).replace(value, "***") if value else str(e)
+            msg = str(e)
+            if value:
+                from reporting_suite.security.redact import redact
+                msg = redact(msg, value).replace(value, "***")
             raise LoginFailed(f"Could not enter credential into field: {msg}") from None
 
 

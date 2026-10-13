@@ -35,3 +35,8 @@ def save(d: dict) -> None:
     p = settings_path(); p.parent.mkdir(parents=True, exist_ok=True)
     clean = {k: v for k, v in _strip(d).items() if not k.startswith("_")}
     tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(clean, indent=2), "utf-8"); tmp.replace(p)
+    try:                                # a changed username changes which password
+        from reporting_suite.security import logs     # the log filter must mask
+        logs.invalidate()
+    except Exception:
+        pass

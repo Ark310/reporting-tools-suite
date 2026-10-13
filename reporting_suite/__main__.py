@@ -215,6 +215,8 @@ def build_window(show_splash: bool = True):
 
 def main() -> int:
     ensure_apps_on_path()
+    from reporting_suite.security import logs
+    logs.install()                          # %LOCALAPPDATA%\...\logs, passwords masked
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
     from reporting_suite import PRODUCT_NAME

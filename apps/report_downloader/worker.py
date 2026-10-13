@@ -61,9 +61,12 @@ def _check_stop(stop_flag: threading.Event) -> None:
 
 
 def _redact(msg: str, secret: str) -> str:
+    """Mask the secret raw and URL/HTML/JSON encoded (reporting_suite.security.redact),
+    then the raw replace this app always did, so a short secret is still masked."""
     if not secret:
         return msg
-    return msg.replace(secret, "***")
+    from reporting_suite.security.redact import redact
+    return redact(msg, secret).replace(secret, "***")
 
 
 def run_job(spec: JobSpec, auto: Automation, events, stop_flag: threading.Event) -> None:

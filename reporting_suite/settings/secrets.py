@@ -10,6 +10,15 @@ def _vault():
     return keyring
 
 
+def _changed() -> None:
+    """Tell the redacting log filter to reload the passwords it masks."""
+    try:
+        from reporting_suite.security import logs
+        logs.invalidate()
+    except Exception:
+        pass
+
+
 def save_password(portal: str, username: str, password: str) -> bool:
     service = SERVICES[portal]
     try:
@@ -17,6 +26,8 @@ def save_password(portal: str, username: str, password: str) -> bool:
         return True
     except Exception:
         return False
+    finally:
+        _changed()
 
 
 def load_password(portal: str, username: str) -> str:
@@ -34,3 +45,5 @@ def forget(portal: str, username: str) -> None:
         _vault().delete_password(SERVICES[portal], username)
     except Exception:
         pass
+    finally:
+        _changed()

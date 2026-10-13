@@ -65,11 +65,16 @@ def test_main_exits_3_on_tamper(memory_vault, tmp_appdata, qapp, monkeypatch):
     monkeypatch.setattr(QMessageBox, "critical", staticmethod(lambda *a, **k: shown.append(a)))
     built = []
     monkeypatch.setattr(m, "build_window", lambda *a, **k: built.append(1))
+    from reporting_suite.security import logs
     tamper._reset()
     try:
         assert m.main() == 3            # tamper.check_or_quit (R10) exits the loop with 3
+        assert logs._handler is not None    # the redacting log file is installed first
+        assert (tmp_appdata / "Contoso Reporting Suite" / "logs").is_dir()
     finally:
         tamper._reset()
+        logs.uninstall()
+        logs.invalidate()
     assert len(shown) == 1 and shown[0][1] == tamper.TITLE and shown[0][2] == tamper.MESSAGE
     assert built == []                  # no window is built for a tampered copy
 
