@@ -386,6 +386,13 @@ def _log_run_summary(
 
     log("")
     log("═══ RUN SUMMARY ═══")
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        pass
+    else:
+        import report_downloader
+        log(credit_line_for_reports("Report Downloader", report_downloader.__version__))
     log(f"{spec.start_date:%B %Y} · {total} client{'s' if total != 1 else ''}")
 
     for r in spec.reports:

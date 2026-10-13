@@ -205,10 +205,58 @@ def _paint(painter, writer, report: WeeklyReport) -> None:
     width = page.width()
     y = 0
 
+    # Every newPage() goes through the footer, so every page ends with the credit.
+    # The footer is painted in the page's bottom margin, below the area the layout
+    # code uses, so it moves nothing and cannot collide with a row.
+    writer = _FooterWriter(painter, writer)
     y = _paint_header(painter, report, width, y)
     y = _paint_summary(painter, report, width, y)
     y = _paint_members(painter, writer, report, width, y)
     _paint_appendix(painter, writer, report, width, y)
+    writer.footer()
+
+
+def _credit_line() -> str | None:
+    """Credit and version line, or None when run outside the suite."""
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        return None
+    import wtr
+    return credit_line_for_reports("Weekly Time Ledger", wtr.__version__)
+
+
+class _FooterWriter:
+    """Stands in for the QPdfWriter inside the painting code: same pageLayout(),
+    but newPage() first stamps the credit on the page being left."""
+
+    def __init__(self, painter, writer) -> None:
+        self._painter, self._writer = painter, writer
+
+    def pageLayout(self):
+        return self._writer.pageLayout()
+
+    def newPage(self):
+        self.footer()
+        return self._writer.newPage()
+
+    def footer(self) -> None:
+        from PySide6.QtCore import QRect, Qt
+        from PySide6.QtGui import QColor, QFont
+
+        text = _credit_line()
+        if not text:
+            return
+        page = self._writer.pageLayout().paintRectPixels(RESOLUTION)
+        painter = self._painter
+        painter.save()
+        painter.setFont(QFont("Segoe UI", 7))
+        painter.setPen(QColor("#808080"))
+        # 10mm margin = ~59px; the footer sits 12..32px below the content area.
+        painter.drawText(QRect(0, page.height() + 12, page.width(), 20),
+                         int(Qt.AlignmentFlag.AlignHCenter
+                             | Qt.AlignmentFlag.AlignTop), text)
+        painter.restore()
 
 
 def _paint_header(painter, report: WeeklyReport, width: int, y: int) -> int:

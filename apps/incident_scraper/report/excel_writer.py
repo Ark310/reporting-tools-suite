@@ -71,6 +71,17 @@ def write_workbook(path, context) -> None:
         cover[f"A{i}"] = label; cover[f"A{i}"].font = Font(bold=True)
         cover[f"B{i}"] = val
     cover.column_dimensions["A"].width = 24; cover.column_dimensions["B"].width = 40
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        pass
+    else:
+        import incident_scraper
+        # One row below every existing row (the last meta row is 13), with a blank
+        # spacer between: nothing above it moves.
+        cover[f"A{cover.max_row + 2}"] = credit_line_for_reports(
+            "Incident Report Scraper", incident_scraper.APP_VERSION)
+        cover[f"A{cover.max_row}"].font = Font(italic=True, color="808080")
 
     raw_rows = []
     for r in context["records"]:

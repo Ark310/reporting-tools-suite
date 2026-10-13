@@ -162,7 +162,7 @@ def default_body(*, week: str, members: int, billable: float, nonbillable: float
     """
     total = billable + nonbillable
     share = (100.0 * billable / total) if total else 0.0
-    return (
+    body = (
         f"Weekly time ledger for {week}.\n\n"
         f"  Members reported : {members}\n"
         f"  Total hours      : {total:,.2f}\n"
@@ -173,3 +173,10 @@ def default_body(*, week: str, members: int, billable: float, nonbillable: float
         f"items are listed on the workbook's Validation sheet and on the last "
         f"page of the PDF.\n"
     )
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        return body
+    import wtr
+    return (body + "\n"
+            + credit_line_for_reports("Weekly Time Ledger", wtr.__version__) + "\n")

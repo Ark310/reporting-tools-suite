@@ -33,6 +33,13 @@ def sample_report(**kw):
     return build_report(**defaults)
 
 
+def _grand_total_row(ws):
+    """The suite's credit line sits two rows below the total, so max_row is no
+    longer the total row."""
+    return next(r for r in range(1, ws.max_row + 1)
+                if ws.cell(row=r, column=1).value == "Grand Total")
+
+
 def sheet_for(report):
     wb = Workbook()
     wb.remove(wb.active)
@@ -358,9 +365,12 @@ def test_the_t_range_escalation_rule_outranks_amber_by_pinned_priority():
 
 def test_grand_total_row_closes_the_sheet():
     ws = sheet_for(sample_report())
-    labels = [ws.cell(row=r, column=1).value for r in range(3, ws.max_row + 1)]
-    assert labels[-1] == "Grand Total"
-    assert ws.cell(row=ws.max_row, column=1).font.bold is True
+    # The suite's credit line is the one thing allowed below the total.
+    last = max(r for r in range(3, ws.max_row + 1)
+               if ws.cell(row=r, column=1).value
+               and "Developed by" not in str(ws.cell(row=r, column=1).value))
+    assert ws.cell(row=last, column=1).value == "Grand Total"
+    assert ws.cell(row=last, column=1).font.bold is True
 
 
 def test_write_workbook_produces_the_expected_sheets(tmp_path):
@@ -842,7 +852,7 @@ def test_a_single_member_department_is_still_a_closed_box():
 
 def test_department_and_grand_total_rows_are_bold_and_filled():
     ws = sheet_for(sample_report())
-    total_row = ws.max_row
+    total_row = _grand_total_row(ws)
     assert ws.cell(row=total_row, column=1).value == "Grand Total"
     for column in (1, 8, 13):
         assert ws.cell(row=3, column=column).font.bold is True
@@ -877,7 +887,7 @@ def test_the_grand_total_carries_both_new_columns():
     N the gap against L on the same sign convention as every member row.
     """
     ws = sheet_for(sample_report())
-    total_row = ws.max_row
+    total_row = _grand_total_row(ws)
     m = str(ws.cell(row=total_row, column=13).value)
     n = str(ws.cell(row=total_row, column=14).value)
     assert m.startswith("=SUM(M") and f"M{total_row}" not in m
@@ -887,6 +897,6 @@ def test_the_grand_total_carries_both_new_columns():
 def test_a_one_member_department_sums_without_a_range_of_one():
     """"=K6", not "=K6:K6". Both are valid; only one reads like it was meant."""
     ws = sheet_for(sample_report())
-    total_row = ws.max_row
+    total_row = _grand_total_row(ws)
     assert ":" not in str(ws.cell(row=total_row, column=11).value).split("SUM(")[1] \
         .rstrip(")").split(",")[-1]

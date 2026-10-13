@@ -14,6 +14,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.comments import Comment
+from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -298,6 +299,7 @@ def write_general_report(workbook: Workbook, report: WeeklyReport) -> Worksheet:
         _band(ws, dept_row, max(dept_row, last_member))
 
     total_row = _write_grand_total(ws, report, row, member_ranges, dept_rows)
+    _write_credit_row(ws, total_row + 2)
     _add_conditional_formatting(ws, member_ranges, total_row, threshold,
                                standard_hours)
 
@@ -305,6 +307,23 @@ def write_general_report(workbook: Workbook, report: WeeklyReport) -> Worksheet:
         ws.column_dimensions[column].width = width
     ws.freeze_panes = ws.cell(row=HEADER_ROW + 1, column=2)
     return ws
+
+
+def _write_credit_row(ws: Worksheet, row: int) -> None:
+    """Credit and version line, merged across the sheet's width in a muted style.
+
+    `row` is two below the Grand Total, so the row between stays empty and nothing
+    above moves. Skipped when the app runs outside the suite."""
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        return
+    import wtr
+    cell = ws.cell(row=row, column=1,
+                   value=credit_line_for_reports("Weekly Time Ledger", wtr.__version__))
+    cell.font = Font(italic=True, size=9, color="FF808080")
+    cell.alignment = Alignment(horizontal="left", vertical="center")
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=LAST_COL)
 
 
 def _write_grand_total(ws: Worksheet, report: WeeklyReport, total_row: int,

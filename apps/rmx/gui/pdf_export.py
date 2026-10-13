@@ -336,6 +336,24 @@ def _row(painter, row, widths, y, height, pt, pad, stripe) -> None:
     painter.drawLine(0, int(y + height), int(sum(widths)), int(y + height))
 
 
+def _credit_line() -> str | None:
+    """Credit and version line, or None when run outside the suite."""
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        return None
+    from rmx import __version__
+    return credit_line_for_reports("Resource Matrix", __version__)
+
+
+def credit_rect(width, y, height, inch) -> QRectF:
+    """Where the credit goes: centred on its own line directly BELOW the footer box
+    (the key on the left and "Page x of y" on the right fill that box's line -- the
+    key alone is ~8 of the 10 usable inches, so there is no room beside them). It
+    lies in the page's bottom margin, so nothing in the layout moves."""
+    return QRectF(0, y + height + 0.03 * inch, width, 0.16 * inch)
+
+
 def _footer(painter, width, y, height, number, total, inch) -> None:
     x = 0.0
     for colour, text in legend_parts():
@@ -347,6 +365,13 @@ def _footer(painter, width, y, height, number, total, inch) -> None:
                          int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
                          text)
         x += fm.horizontalAdvance(text) + 0.14 * inch
+    credit = _credit_line()
+    if credit:
+        painter.setFont(_font(6.5))
+        painter.setPen(QColor(palette.MUTED))
+        painter.drawText(credit_rect(width, y, height, inch),
+                         int(Qt.AlignmentFlag.AlignHCenter
+                             | Qt.AlignmentFlag.AlignTop), credit)
     painter.setFont(_font(8))
     painter.setPen(QColor(palette.MUTED))
     painter.drawText(QRectF(0, y, width, height),

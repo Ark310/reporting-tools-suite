@@ -337,7 +337,19 @@ def _details_section(records):
             f"<h4>Incident details (fault table)</h4>{fault_html}</div></details>")
     return "".join(out)
 
+def _credit_line() -> str | None:
+    """Credit and version line, or None when run outside the suite."""
+    try:
+        from reporting_suite.credit import credit_line_for_reports
+    except ImportError:
+        return None
+    import incident_scraper
+    return credit_line_for_reports("Incident Report Scraper", incident_scraper.APP_VERSION)
+
+
 def render(context) -> str:
+    credit = _credit_line()
+    credit_html = f'<br><span class="credit">{escape(credit)}</span>' if credit else ""
     k, p, lb = context["kpis"], PALETTE, context["leaderboards"]
     bl = context["backlog"]
     css = f"""
@@ -498,7 +510,7 @@ def render(context) -> str:
 {_section('changes', 'Recent changes', changes, False)}
 {_section('methodology', 'How these numbers are calculated', _methodology(context), False)}
 {_section('details', 'Incident details', _region('r-details', _details_section(context['records'])), False)}
-<footer>Contoso Incident Report Scraper · internal use only · offline-generated.</footer>
+<footer>Contoso Incident Report Scraper · internal use only · offline-generated.{credit_html}</footer>
 </div>
 <script type="application/json" id="slice-data">{dumps_for_script(_slice_payload(context))}</script>
 {_FILTER_JS}
