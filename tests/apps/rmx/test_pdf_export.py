@@ -113,7 +113,7 @@ class TestHowManyPages:
 
 
 class TestTheRealFile:
-    @__import__("pytest").mark.skip(reason="suite forces QT_QPA_PLATFORM=offscreen, under which Qt embeds no fonts so PDF text is empty; originals ran on the default platform; re-enabled in Task 17")
+    @__import__("pytest").mark.skip(reason="passes alone on the default Qt platform; in one session the incident/wtr conftests force offscreen process-wide (no PDF fonts) and the QGuiApplication is a singleton; re-enabled in Task 17 via a subprocess or per-app run")
     def test_it_writes_a_letter_landscape_pdf_with_every_name(self, tmp_path):
         from PySide6.QtGui import QGuiApplication
         app = QGuiApplication.instance() or QGuiApplication([])

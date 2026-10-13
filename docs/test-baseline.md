@@ -40,7 +40,7 @@ Individual tests skipped:
 - downloader/test_build_spec.py (5 tests: resolves_revisions_from_playwrights_own_manifest, never_bundles_firefox_webkit_or_ffmpeg, bundles_the_assets_folder_and_sets_the_icon, resolves_browser_datas_with_correct_directory_names, still_raises_when_a_wanted_browser_directory_is_missing): read project-root `build.spec`
 - downloader/test_lazy_imports.py (3 tests): subprocess cwd is pinned to the old project root, so `report_downloader` is not importable
 - incident/test_icon.py::test_icon_generated_and_valid: runs project-root `_make_incident_icon.py`
-- rmx/test_pdf_export.py::TestTheRealFile::test_it_writes_a_letter_landscape_pdf_with_every_name: the suite sets QT_QPA_PLATFORM=offscreen, under which Qt embeds no fonts, so the PDF text is empty (original ran on the default platform)
+- rmx/test_pdf_export.py::TestTheRealFile::test_it_writes_a_letter_landscape_pdf_with_every_name: passes alone (14 passed) on the default platform, but incident/wtr conftests (as in their originals) set offscreen process-wide and the QGuiApplication is a singleton, so in one session the PDF text is empty. The root conftest no longer sets offscreen
 - rmx/test_preflight.py::TestTheRealPortalCode::test_the_update_script_asks_for_nothing_that_is_missing: imports rmx `scripts/update_report.py`
 - wtr/test_core_purity.py (2 tests): CORE path computed relative to the old project root
 - wtr/test_gui_widgets.py (2 tests): import `tests.test_cli` / `tests.test_portal_login` (old test package path)
