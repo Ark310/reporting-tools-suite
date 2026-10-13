@@ -7,7 +7,9 @@ has no sign-in yet).
 """
 from __future__ import annotations
 
+import logging
 import sys
+import threading
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal, Slot
@@ -57,25 +59,76 @@ def mount_apps(window) -> None:
     downloader.mount(window, window.settings)
 
 
-def refresh_home(window) -> None:
-    """Fill the Home cards from each adapter's last_run() (tiny file reads)."""
-    from reporting_suite.adapters import downloader, incident, rmx, wtr
-    for app, mod in (("Incident Reports", incident), ("Resource Matrix", rmx),
-                     ("Weekly Time Ledger", wtr), ("Report Downloader", downloader)):
+_log = logging.getLogger("reporting_suite")
+OPENABLE_SUFFIXES = {".xlsx", ".html", ".pdf", ".csv"}
+_APP_MODULES = (("Incident Reports", "incident"), ("Resource Matrix", "rmx"),
+                ("Weekly Time Ledger", "wtr"), ("Report Downloader", "downloader"))
+
+
+class _HomeRefresher(QObject):
+    """Runs the adapters' last_run() on a worker thread; results reach the Home tab
+    through a queued signal, so a slow or UNC path never stalls the UI."""
+    result = Signal(str, str, object)
+
+    def __init__(self, window):
+        super().__init__(window)
+        self._w = window
+        self._busy = False
+        self._again = False
+        self.result.connect(self._apply)
+
+    def start(self) -> None:
+        if self._busy:
+            self._again = True              # re-run once the current pass ends
+            return
+        self._busy = True
+        self._again = False
+        threading.Thread(target=self._work, name="home-refresh", daemon=True).start()
+
+    def _work(self) -> None:
+        import importlib
         try:
-            when, path = mod.last_run()
-        except Exception:                   # noqa: BLE001
-            when, path = "never", None
-        window.home.set_last_run(app, when, path)
+            for app, name in _APP_MODULES:
+                try:
+                    when, path = importlib.import_module(f"reporting_suite.adapters.{name}").last_run()
+                except Exception:           # noqa: BLE001
+                    when, path = "never", None
+                self.result.emit(app, when, path)
+        finally:
+            self._busy = False
+        if self._again:
+            self._again = False
+            self.start()
+
+    @Slot(str, str, object)
+    def _apply(self, app: str, when: str, path) -> None:
+        self._w.home.set_last_run(app, when, path)
+
+
+def refresh_home(window) -> None:
+    """Fill the Home cards from each adapter's last_run(), off the GUI thread."""
+    r = getattr(window, "home_refresher", None)
+    if r is None:
+        r = window.home_refresher = _HomeRefresher(window)
+    r.start()
 
 
 def open_output(path: str) -> bool:
-    """Open a folder or file in the shell; nothing happens for a path that is gone."""
+    """Open an existing folder, or an .xlsx/.html/.pdf/.csv file; refuse all else.
+    The path comes from last_run() (already checked off-thread); this is one stat."""
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QDesktopServices
-    if not path or not Path(path).exists():
+    if not path:
         return False
-    return bool(QDesktopServices.openUrl(QUrl.fromLocalFile(path)))
+    p = Path(path)
+    try:
+        ok = p.is_dir() or (p.is_file() and p.suffix.lower() in OPENABLE_SUFFIXES)
+    except OSError:
+        ok = False
+    if not ok:
+        _log.info("open output refused: %s", path)
+        return False
+    return bool(QDesktopServices.openUrl(QUrl.fromLocalFile(str(p))))
 
 
 def wire_shell(window) -> None:

@@ -89,24 +89,23 @@ def mount(window, settings_tab) -> QWidget:
 
 
 def last_run() -> tuple[str, str | None]:
-    """(when, billing folder) from the newest file there; never raises."""
-    from reporting_suite.adapters._when import NEVER
+    """(when, billing folder), from the folder's own mtime; never raises, never writes.
+
+    Reads config.json directly (not config.load(), which sets a corrupt file aside
+    and decrypts the password) and does no directory scan, so a OneDrive or UNC
+    folder costs one stat."""
+    from reporting_suite.adapters._when import NEVER, stamp
     try:
-        import os
+        import json
         from datetime import datetime
         from pathlib import Path
 
         from report_downloader import config as cfg_mod
-        raw = cfg_mod.load().output_folder_billing
-        if not raw or not Path(raw).is_dir():
+        raw = json.loads(cfg_mod.default_config_path().read_text(encoding="utf-8"))
+        folder = raw.get("output_folder_billing") if isinstance(raw, dict) else None
+        if not folder or not isinstance(folder, str) or not Path(folder).is_dir():
             return NEVER
-        folder = Path(raw)
-        newest = max((e.stat().st_mtime for e in os.scandir(folder) if e.is_file()),
-                     default=None)
-        if newest is None:
-            return NEVER
-        from reporting_suite.adapters._when import stamp
-        return (stamp(datetime.fromtimestamp(newest).isoformat(timespec="seconds")),
-                str(folder))
+        mtime = Path(folder).stat().st_mtime
+        return (stamp(datetime.fromtimestamp(mtime).isoformat(timespec="seconds")), folder)
     except Exception:                       # noqa: BLE001
         return NEVER
