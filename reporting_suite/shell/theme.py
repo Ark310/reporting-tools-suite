@@ -1,9 +1,8 @@
 """Brand palette and global QSS."""
-import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPainterPath, QPalette, QPen
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QFont, QPalette
 
 PALETTE = {"brand": "#51639e", "brand_deep": "#3f4f82", "warm": "#de9b6f",
            "bg": "#eef1f7", "text": "#1e2536", "muted": "#6b7480", "border": "#cdd3e3",
@@ -11,31 +10,9 @@ PALETTE = {"brand": "#51639e", "brand_deep": "#3f4f82", "warm": "#de9b6f",
            "ok": "#3f8f5b"}
 
 
-_ICON_CACHE: dict = {}
-
-
-def _icon(kind: str, color: str) -> str:
-    """Render a small glyph (down/up arrow, check) to a PNG in the temp dir; return a QSS-safe path."""
-    key = (kind, color)
-    if key not in _ICON_CACHE:
-        d = Path(tempfile.gettempdir()) / "reporting_suite_theme"
-        d.mkdir(exist_ok=True)
-        path = d / f"{kind}_{color.lstrip('#')}.png"
-        img = QImage(32, 32, QImage.Format_ARGB32)
-        img.fill(Qt.transparent)
-        g = QPainter(img)
-        g.setRenderHint(QPainter.Antialiasing)
-        g.setPen(QPen(QColor(color), 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-        pts = {"down": [(8, 12), (16, 21), (24, 12)], "up": [(8, 21), (16, 12), (24, 21)],
-               "check": [(7, 17), (13, 23), (25, 9)]}[kind]
-        path_ = QPainterPath(QPointF(*pts[0]))
-        for x, y in pts[1:]:
-            path_.lineTo(x, y)
-        g.drawPath(path_)
-        g.end()
-        img.save(str(path))
-        _ICON_CACHE[key] = path.as_posix()
-    return _ICON_CACHE[key]
+def _asset_url(name: str) -> str:
+    """Path of a bundled theme glyph, QSS-safe (forward slashes)."""
+    return (Path(__file__).resolve().parents[1] / "assets" / "theme" / name).as_posix()
 
 
 def stylesheet() -> str:
@@ -64,7 +41,7 @@ def stylesheet() -> str:
     QSpinBox, QDoubleSpinBox {{ padding-right: 22px; }}
     QDateEdit::drop-down, QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right;
         width: 20px; border: none; border-left: 1px solid {p['border']}; }}
-    QDateEdit::down-arrow, QComboBox::down-arrow {{ image: url({_icon('down', p['muted'])}); width: 12px; height: 12px; }}
+    QDateEdit::down-arrow, QComboBox::down-arrow {{ image: url({_asset_url('arrow_down.png')}); width: 12px; height: 12px; }}
     QComboBox QAbstractItemView {{ background: {p['surface']}; border: 1px solid {p['border']};
         selection-background-color: {p['brand']}; selection-color: white; outline: 0; }}
     QCheckBox, QRadioButton {{ spacing: 6px; background: transparent; }}
@@ -73,11 +50,11 @@ def stylesheet() -> str:
     QRadioButton::indicator {{ border-radius: 9px; }}
     QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::down-button {{
         width: 18px; border: none; border-left: 1px solid {p['border']}; background: transparent; }}
-    QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({_icon('up', p['muted'])}); width: 10px; height: 10px; }}
-    QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({_icon('down', p['muted'])}); width: 10px; height: 10px; }}
+    QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({_asset_url('arrow_up.png')}); width: 10px; height: 10px; }}
+    QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({_asset_url('arrow_down.png')}); width: 10px; height: 10px; }}
     QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border: 1px solid {p['brand']}; }}
     QCheckBox::indicator:checked {{ background-color: {p['brand']}; border: 1px solid {p['brand']};
-        image: url({_icon('check', '#ffffff')}); }}
+        image: url({_asset_url('check.png')}); }}
     QRadioButton::indicator:checked {{ background-color: {p['brand']}; border: 3px solid white;
         outline: 1px solid {p['brand']}; }}
     QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{ background: {p['header']}; }}

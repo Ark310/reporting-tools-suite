@@ -45,3 +45,27 @@ mark.thumbnail((170, 170), Image.LANCZOS)
 ico.alpha_composite(mark, ((256 - mark.width) // 2, (256 - mark.height) // 2))
 ico.save(ASSETS / "suite.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
 print(len(man), "fragments")
+
+# Theme glyphs (QSS image: urls). Rendered once here at fixed colours, 2x for high-DPI.
+from PySide6.QtCore import QPointF, Qt  # noqa: E402
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen  # noqa: E402
+
+THEME = ASSETS / "theme"
+THEME.mkdir(parents=True, exist_ok=True)
+MUTED = "#6b7480"
+GLYPHS = {"arrow_down": ("#6b7480", [(8, 12), (16, 21), (24, 12)]),
+          "arrow_up": ("#6b7480", [(8, 21), (16, 12), (24, 21)]),
+          "check": ("#ffffff", [(7, 17), (13, 23), (25, 9)])}
+for gname, (colour, pts) in GLYPHS.items():
+    img = QImage(32, 32, QImage.Format.Format_ARGB32)
+    img.fill(Qt.GlobalColor.transparent)
+    g = QPainter(img)
+    g.setRenderHint(QPainter.RenderHint.Antialiasing)
+    g.setPen(QPen(QColor(colour), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    gp = QPainterPath(QPointF(*pts[0]))
+    for x, y in pts[1:]:
+        gp.lineTo(x, y)
+    g.drawPath(gp)
+    g.end()
+    img.save(str(THEME / f"{gname}.png"))
+print("theme glyphs:", ", ".join(GLYPHS))
