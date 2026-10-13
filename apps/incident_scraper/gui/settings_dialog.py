@@ -1,13 +1,19 @@
-"""Settings dialog: portal credentials (password -> keyring only) + run options."""
+"""Settings page: run options + analysis weights.
+
+In the Contoso Reporting Suite this is the Incident tab's "Weights & settings"
+sub-tab (SettingsPage). Portal URL, username and password are no longer here:
+they live in the suite's Settings tab. Every other field keeps its default, range
+and persistence (~/.contoso/incident_settings.json via appconfig).
+SettingsDialog wraps the same page for the standalone app."""
 from __future__ import annotations
-import keyring
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (QDialog, QFormLayout, QLineEdit, QSpinBox, QCheckBox,
-                               QPushButton, QHBoxLayout, QWidget, QFileDialog, QDialogButtonBox,
+                               QPushButton, QHBoxLayout, QWidget, QFileDialog,
                                QDoubleSpinBox, QGroupBox, QVBoxLayout, QTableWidget,
-                               QTableWidgetItem, QLabel, QMessageBox)
+                               QTableWidgetItem, QLabel, QMessageBox, QScrollArea)
 
 from .. import appconfig
-from ..creds import KEYRING_SERVICE
+from ..theme import PALETTE
 
 # Beginner-friendly explanations shown by the "?" info button beside each weight,
 # so someone who has never seen this can configure it from the popup alone.
@@ -74,23 +80,31 @@ _WEIGHT_HELP = {
         "Any reason you do not list here counts as 1.0."),
 }
 
-class SettingsDialog(QDialog):
+class SettingsPage(QWidget):
+    """The settings form as a page. Save writes appconfig and emits `saved`."""
+    saved = Signal(dict)
+
     def __init__(self, cfg: dict, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Settings")
         self._cfg = dict(cfg)
         self.info_buttons = {}
-        form = QFormLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        inner = QWidget()
+        scroll.setWidget(inner)
+        outer.addWidget(scroll, 1)
+        form = QFormLayout(inner)
 
-        self.url_edit = QLineEdit(cfg.get("portal_url") or "")
-        self.user_edit = QLineEdit(cfg.get("username") or "")
-        self.pw_edit = QLineEdit()
-        self.pw_edit.setEchoMode(QLineEdit.Password)
-        self.pw_edit.setPlaceholderText("(leave blank to keep the saved password)")
+        note = QLabel("Portal sign-in is set in Settings → Support portal.")
+        note.setStyleSheet(f"color: {PALETTE['muted']};")
+        form.addRow(note)
 
         out_row = QWidget(); out_lay = QHBoxLayout(out_row); out_lay.setContentsMargins(0, 0, 0, 0)
-        self.out_edit = QLineEdit(cfg.get("output_dir") or "output")
+        self.out_edit = QLineEdit(cfg.get("output_dir") or appconfig.default_output_dir())
         browse = QPushButton("Browse…"); browse.clicked.connect(self._browse)
+        browse.setProperty("secondary", True)
         out_lay.addWidget(self.out_edit); out_lay.addWidget(browse)
 
         self.workers_spin = QSpinBox(); self.workers_spin.setRange(1, 10)
@@ -100,9 +114,6 @@ class SettingsDialog(QDialog):
         self.open_last_check = QCheckBox("Open last report on startup")
         self.open_last_check.setChecked(bool(cfg.get("open_last_on_startup")))
 
-        form.addRow("Portal URL", self.url_edit)
-        form.addRow("Username", self.user_edit)
-        form.addRow("Password", self.pw_edit)
         form.addRow("Output folder", out_row)
         form.addRow("Workers", self.workers_spin)
         form.addRow("", self.pseudo_check)
@@ -124,6 +135,8 @@ class SettingsDialog(QDialog):
             b = QPushButton("?")
             b.setFixedWidth(26)
             b.setToolTip("Explain this weight")
+            b.setProperty("secondary", True)
+            b.setStyleSheet("padding: 2px 0;")   # the suite's button padding hides "?"
             b.clicked.connect(lambda _=False, k=key: self._show_weight_help(k))
             self.info_buttons[key] = b
             return b
@@ -133,8 +146,11 @@ class SettingsDialog(QDialog):
             h.addWidget(spin); h.addWidget(_info(key)); h.addStretch(1)
             return w
 
+        def _wrap(text):
+            lab = QLabel(text); lab.setWordWrap(True); return lab
+
         box = QGroupBox("Analysis weights"); bl = QVBoxLayout(box)
-        bl.addWidget(QLabel(
+        bl.addWidget(_wrap(
             "Effort score — how 'positive contributors' are ranked (resolvers of Closed "
             "incidents). quality = richness/tone of the resolution text; volume = how many "
             "they resolved; recurrence = fewer fault marks scores higher. Click ? for details."))
@@ -142,7 +158,7 @@ class SettingsDialog(QDialog):
         for k, s in self.effort_spins.items():
             ef.addRow(k.replace("_", " "), _weight_row(s, f"effort.{k}"))
         bl.addLayout(ef)
-        bl.addWidget(QLabel(
+        bl.addWidget(_wrap(
             "Sentiment — how much each text field counts toward an incident's sentiment. "
             "Empty fields are ignored and the rest are renormalised. Click ? for details."))
         sf = QFormLayout()
@@ -150,10 +166,10 @@ class SettingsDialog(QDialog):
             sf.addRow(k.replace("_", " "), _weight_row(s, f"sentiment.{k}"))
         bl.addLayout(sf)
         reason_lbl = QWidget(); rlh = QHBoxLayout(reason_lbl); rlh.setContentsMargins(0, 0, 0, 0)
-        rlh.addWidget(QLabel(
+        rlh.addWidget(_wrap(
             "Fault reason weights — how heavily each reason counts toward the troublemaker "
-            "ranking. Any reason not listed counts as 1.0."))
-        rlh.addWidget(_info("reasons")); rlh.addStretch(1)
+            "ranking. Any reason not listed counts as 1.0."), 1)
+        rlh.addWidget(_info("reasons"))
         bl.addWidget(reason_lbl)
         self.reason_table = QTableWidget(0, 2)
         self.reason_table.setHorizontalHeaderLabels(["Reason", "Weight"])
@@ -164,6 +180,8 @@ class SettingsDialog(QDialog):
         bl.addWidget(self.reason_table)
         btns = QWidget(); bh = QHBoxLayout(btns); bh.setContentsMargins(0, 0, 0, 0)
         add_b = QPushButton("Add reason"); rm_b = QPushButton("Remove selected")
+        for b in (add_b, rm_b):
+            b.setProperty("secondary", True)
         add_b.clicked.connect(lambda: self.reason_table.insertRow(self.reason_table.rowCount()))
         rm_b.clicked.connect(lambda: self.reason_table.removeRow(self.reason_table.currentRow())
                              if self.reason_table.currentRow() >= 0 else None)
@@ -171,10 +189,14 @@ class SettingsDialog(QDialog):
         bl.addWidget(btns)
         form.addRow(box)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
-        buttons.accepted.connect(self._on_save)
-        buttons.rejected.connect(self.reject)
-        form.addRow(buttons)
+        bar = QHBoxLayout()
+        bar.setContentsMargins(0, 8, 0, 0)
+        bar.addStretch(1)
+        self.button_bar = bar
+        self.save_button = QPushButton("Save")
+        self.save_button.clicked.connect(self.save)
+        bar.addWidget(self.save_button)
+        outer.addLayout(bar)
 
     def _browse(self):
         d = QFileDialog.getExistingDirectory(self, "Select output folder", self.out_edit.text())
@@ -199,9 +221,7 @@ class SettingsDialog(QDialog):
 
     def values(self) -> dict:
         return {
-            "portal_url": self.url_edit.text().strip() or "https://portal.contoso.example",
-            "username": self.user_edit.text().strip() or None,
-            "output_dir": self.out_edit.text().strip() or "output",
+            "output_dir": self.out_edit.text().strip() or appconfig.default_output_dir(),
             "workers": self.workers_spin.value(),
             "pseudonymize": self.pseudo_check.isChecked(),
             "open_last_on_startup": self.open_last_check.isChecked(),
@@ -212,12 +232,25 @@ class SettingsDialog(QDialog):
 
     def save(self):
         vals = self.values()
-        appconfig.save(vals)
-        pw = self.pw_edit.text()
-        if pw and vals["username"]:
-            keyring.set_password(KEYRING_SERVICE, vals["username"], pw)
+        # Keys this page does not edit (the old portal_url/username, the window
+        # geometry) are written back as they were loaded rather than reset.
+        self._cfg = {**self._cfg, **vals}
+        appconfig.save(self._cfg)
+        self.saved.emit(vals)
         return vals
 
-    def _on_save(self):
-        self.save()
-        self.accept()
+
+class SettingsDialog(QDialog):
+    """The standalone app's Settings window: the same page plus Cancel."""
+    def __init__(self, cfg: dict, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Settings")
+        lay = QVBoxLayout(self)
+        self.page = SettingsPage(cfg, self)
+        lay.addWidget(self.page)
+        cancel = QPushButton("Cancel")
+        cancel.setProperty("secondary", True)
+        cancel.clicked.connect(self.reject)
+        self.page.button_bar.addWidget(cancel)
+        self.page.saved.connect(lambda _vals: self.accept())
+        self.resize(560, 680)

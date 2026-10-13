@@ -144,3 +144,37 @@ directory, because `wtr.store.config.load()` now reads the suite settings file f
 
 - `tests/__init__.py` and `tests/apps/__init__.py` added: without them importlib mode named each test package
   `wtr`/`rmx`, shadowing the real app packages.
+
+### Task 12: Incident Reports tab
+
+Retargeted 1:1, reason "credentials from the suite settings store; KB settings fallback and hardcoded path removed (spec §11.5)":
+
+- `tests/apps/incident/test_creds.py::test_load_credentials_prefers_local_and_reads_keyring`: the username
+  comes from the suite store (`support_username`) and the password from the suite's Support-portal vault
+  entry (`memory_vault`, `tmp_appdata`), not a local JSON file plus the KB keyring service; same three asserts
+- `tests/apps/incident/test_creds.py::test_load_credentials_raises_without_password`: the same, with a suite
+  username and no saved password; still expects `RuntimeError`
+
+Retargeted, reason "settings dialog split; credential fields moved to the suite Settings tab (spec §11.1)":
+
+- `test_settings_dialog.py::test_settings_dialog_roundtrip`: drives `SettingsPage`; `vals["username"] == "abc"`
+  becomes `"username" not in vals`
+- `test_settings_dialog.py::test_password_only_to_keyring_never_config`: there is no password field to type
+  into; now asserts the page has no `pw_edit`, the saved config has no password, and nothing is written to
+  the keyring
+- `test_settings_dialog.py::test_weight_widgets_roundtrip`, `test_weight_info_buttons_and_help`,
+  `test_open_last_on_startup_round_trips`, `test_open_last_on_startup_defaults_off_when_absent_from_config`:
+  construct `SettingsPage` instead of `SettingsDialog`; assertions unchanged
+
+Retargeted, reason "default output folder under Documents (spec §11.6)":
+
+- `test_appconfig.py::test_defaults_when_missing`: `output_dir == "output"` becomes "ends with
+  Contoso Reports/Incident Reports"; a configured value (including `"output"`) still wins (new tests)
+
+Adjusted, reason "mount_apps also mounts the Incident tab":
+
+- `tests/suite/test_adapter_rmx.py::test_mount_apps_mounts_rmx_before_wtr`,
+  `tests/suite/test_adapter_wtr.py::test_mount_apps_mounts_wtr`: also stub `incident.mount`; assertions unchanged
+
+Unchanged: `portal/tradedesk_login.py` and the `live` tests that use it (skipped offline) are kept; the module
+is no longer used by the app's run path.

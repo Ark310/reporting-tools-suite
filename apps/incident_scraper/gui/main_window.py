@@ -3,6 +3,12 @@
 Left pane  = what to do (credentials, report scope, actions, progress).
 Right pane = what is happening (the live per-incident log).
 Bottom bar = what already exists (the last report, openable immediately).
+
+`embedded=True` is the Contoso Reporting Suite's "Run & report" sub-tab: the
+logo/title/version branding is hidden (the suite header carries it), the status
+chip and Settings button stay, Settings switches to the "Weights & settings"
+sub-tab (`show_settings_page`), and a missing sign-in links to the suite's
+Settings tab (`suite_show_settings`). Styling comes from the suite theme.
 """
 from __future__ import annotations
 import os
@@ -32,6 +38,9 @@ _OUTCOME_COLOURS = {"new": "#1f7a4d", "updated": "#8a5a12",
 _STATUS = {"idle": ("Idle", "#6b7480"), "running": ("Running", "#8a5a12"),
            "done": ("Done", "#1f7a4d"), "failed": ("Failed", "#a32222")}
 _ZERO_COUNTS = "new 0 · updated 0 · unchanged 0 · failed 0"
+_NO_CREDS = "No portal credentials found - open Settings to enter them."
+_NO_CREDS_EMBEDDED = ('No portal credentials found - open '
+                      '<a href="settings">Settings</a> to enter them.')
 # Both hints live up here because the swap between them has to go BOTH ways:
 # the first-ever scrape turns an empty store into a populated one without a
 # restart, and a hint that still says "run a scrape first" beside working combos
@@ -80,14 +89,24 @@ def _clamp_to_screen(x, y, w, h, avail=None):
     return x, y, w, h
 
 
+def _hint(label):
+    """Small muted helper text (was the old app stylesheet's QLabel#Hint)."""
+    label.setObjectName("Hint")
+    label.setStyleSheet(f"color: {theme.PALETTE['muted']}; font-size: 9pt;")
+
+
 def _colour_for(msg: str):
     m = _OUTCOME_RE.search(msg)
     return _OUTCOME_COLOURS.get(m.group(1)) if m else None
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, cfg: dict | None = None):
+    def __init__(self, cfg: dict | None = None, embedded: bool = False):
         super().__init__()
+        self._embedded = embedded
+        # Set by the suite adapter; None in the standalone app.
+        self.show_settings_page = None
+        self.suite_show_settings = lambda: None
         self.setWindowTitle("Contoso Incident Report Scraper")
         ico = theme.asset_path("incident_icon.ico")
         if ico:
@@ -123,9 +142,10 @@ class MainWindow(QMainWindow):
         root.addWidget(split, 1)
         root.addWidget(self._build_bottom())
 
-        self.resize(980, 620)
-        self.setMinimumSize(820, 520)
-        self._restore_geometry()
+        if not embedded:
+            self.resize(980, 620)
+            self.setMinimumSize(820, 520)
+            self._restore_geometry()
         self.refresh_creds_status()
         self.refresh_scope_options()
         self.refresh_last_report()
@@ -140,22 +160,32 @@ class MainWindow(QMainWindow):
 
     def _build_header(self):
         header = QHBoxLayout()
+        self.brand_header = QWidget()
+        brand = QHBoxLayout(self.brand_header)
+        brand.setContentsMargins(0, 0, 0, 0)
         logo = theme.asset_path("contoso_logo.png")
         if logo:
             lbl = QLabel()
             lbl.setPixmap(QPixmap(str(logo)).scaledToHeight(26, Qt.SmoothTransformation))
-            header.addWidget(lbl)
+            brand.addWidget(lbl)
         title = QLabel("Contoso Incident Report Scraper")
         title.setObjectName("H1")
-        header.addWidget(title)
+        title.setStyleSheet(f"font-size: 13pt; font-weight: 600; color: {theme.PALETTE['brand_deep']};")
+        brand.addWidget(title)
         self.version_pill = QLabel(f"v{incident_scraper.APP_VERSION}")
         self.version_pill.setObjectName("Pill")
-        header.addWidget(self.version_pill)
+        self.version_pill.setProperty("pill", True)
+        brand.addWidget(self.version_pill)
+        header.addWidget(self.brand_header)
+        if self._embedded:
+            self.brand_header.hide()
         header.addStretch(1)
         self.status_chip = QLabel()
         header.addWidget(self.status_chip)
         gear = QPushButton("Settings")
+        gear.setProperty("secondary", True)
         gear.clicked.connect(self.open_settings)
+        self.settings_btn = gear
         header.addWidget(gear)
         return header
 
@@ -170,6 +200,7 @@ class MainWindow(QMainWindow):
 
         self.creds_label = QLabel()
         self.creds_label.setWordWrap(True)
+        self.creds_label.linkActivated.connect(lambda _href: self.suite_show_settings())
         lay.addWidget(self.creds_label)
 
         scope = QGroupBox("Report scope")
@@ -203,7 +234,7 @@ class MainWindow(QMainWindow):
             sl.addWidget(row)
         self.scope_hint = QLabel(_SCOPE_HINT)
         self.scope_hint.setWordWrap(True)
-        self.scope_hint.setObjectName("Hint")
+        _hint(self.scope_hint)
         sl.addWidget(self.scope_hint)
         lay.addWidget(scope)
 
@@ -211,6 +242,7 @@ class MainWindow(QMainWindow):
         self.run_btn.setObjectName("PrimaryButton")
         self.run_btn.clicked.connect(lambda: self.start(do_report=True))
         self.report_btn = QPushButton("Build report only")
+        self.report_btn.setProperty("secondary", True)
         self.report_btn.clicked.connect(lambda: self.start(do_report=True, do_scrape=False))
         lay.addWidget(self.run_btn)
         lay.addWidget(self.report_btn)
@@ -225,10 +257,10 @@ class MainWindow(QMainWindow):
         # fill), which silently overrides the splitter's sizes and leaves the
         # "full-height live log" narrower than the controls beside it.
         self.counts_label.setWordWrap(True)
-        self.counts_label.setObjectName("Hint")
+        _hint(self.counts_label)
         lay.addWidget(self.counts_label)
         self.elapsed_label = QLabel("")
-        self.elapsed_label.setObjectName("Hint")
+        _hint(self.elapsed_label)
         lay.addWidget(self.elapsed_label)
         lay.addStretch(1)
         return left
@@ -241,9 +273,11 @@ class MainWindow(QMainWindow):
         head = QHBoxLayout()
         cap = QLabel("Live log")
         cap.setObjectName("H2")
+        cap.setStyleSheet(f"font-weight: 600; color: {theme.PALETTE['brand_deep']};")
         head.addWidget(cap)
         head.addStretch(1)
         clear = QPushButton("Clear")
+        clear.setProperty("secondary", True)
         clear.clicked.connect(lambda: self.log.clear())
         head.addWidget(clear)
         lay.addLayout(head)
@@ -251,12 +285,14 @@ class MainWindow(QMainWindow):
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(5000)
         self.log.setObjectName("LogPane")
+        self.log.setStyleSheet("font-family: Consolas, 'Cascadia Mono', monospace; font-size: 9pt;")
         lay.addWidget(self.log, 1)
         return right
 
     def _build_bottom(self):
         bar = QFrame()
         bar.setObjectName("Card")
+        bar.setProperty("card", True)
         lay = QHBoxLayout(bar)
         self.last_label = QLabel()
         self.last_label.setWordWrap(True)
@@ -268,6 +304,7 @@ class MainWindow(QMainWindow):
         self.open_dir_btn = QPushButton("Open folder")
         self.open_dir_btn.clicked.connect(lambda: self._open(self._last.get("dir", "")))
         for b in (self.open_html_btn, self.open_xlsx_btn, self.open_dir_btn):
+            b.setProperty("secondary", True)
             lay.addWidget(b)
         return bar
 
@@ -288,8 +325,7 @@ class MainWindow(QMainWindow):
             self.creds_label.setText("Using saved portal credentials.")
             self.run_btn.setEnabled(True)
         else:
-            self.creds_label.setText(
-                "No portal credentials found - open Settings to enter them.")
+            self.creds_label.setText(_NO_CREDS_EMBEDDED if self._embedded else _NO_CREDS)
             self.run_btn.setEnabled(False)
 
     def refresh_scope_options(self):
@@ -372,12 +408,19 @@ class MainWindow(QMainWindow):
         self.open_dir_btn.setEnabled(True)
 
     def open_settings(self):
+        if self.show_settings_page is not None:      # embedded: the sub-tab
+            self.show_settings_page()
+            return
         dlg = SettingsDialog(appconfig.load(), self)
         if dlg.exec():
-            self.cfg = appconfig.load()
-            self.refresh_creds_status()
-            self.refresh_scope_options()
-            self.refresh_last_report()
+            self.reload_settings()
+
+    def reload_settings(self):
+        """Re-read saved settings, as after the standalone Settings dialog."""
+        self.cfg = appconfig.load()
+        self.refresh_creds_status()
+        self.refresh_scope_options()
+        self.refresh_last_report()
 
     # ---------- logging ----------
 

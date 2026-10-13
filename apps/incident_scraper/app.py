@@ -51,7 +51,11 @@ def main() -> int:
         return _selftest()
     app = QApplication(sys.argv)
     app.setApplicationName("Contoso Incident Report Scraper")
-    app.setStyleSheet(theme.app_stylesheet())
+    try:                                 # the suite theme, as in the suite's tab
+        from reporting_suite.shell import theme as suite_theme
+        suite_theme.apply(app)
+    except ImportError:
+        pass
     ico = theme.asset_path("incident_icon.ico")
     if ico:
         app.setWindowIcon(QIcon(str(ico)))

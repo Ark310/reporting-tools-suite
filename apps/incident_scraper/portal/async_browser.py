@@ -1,6 +1,11 @@
-"""Async Chrome wrapper (system Chrome). One browser + one shared context; each
-worker opens its own page (tab), so login is shared.
-Adapted from Knowledge Base/scraper/portal/async_browser.py (adds .base)."""
+"""Async browser wrapper. One browser + one shared context; each worker opens its
+own page (tab), so the signed-in session is shared.
+Adapted from Knowledge Base/scraper/portal/async_browser.py (adds .base).
+
+In the Contoso Reporting Suite: bundled Chromium first, installed Chrome only
+when the bundled browser is missing (spec 11.8), and certificate errors are no
+longer waved through -- a portal with a bad certificate now fails the run with a
+readable error in the live log (spec 11.4)."""
 from __future__ import annotations
 from playwright.async_api import async_playwright
 
@@ -15,11 +20,19 @@ class AsyncBrowser:
 
     async def open(self) -> "AsyncBrowser":
         self._pw = await async_playwright().start()
-        self._browser = await self._pw.chromium.launch(
-            headless=self.headless, channel="chrome")
-        self.context = await self._browser.new_context(
-            accept_downloads=False, ignore_https_errors=True)
-        self.context.set_default_timeout(self.timeout_ms)
+        try:
+            try:
+                self._browser = await self._pw.chromium.launch(headless=self.headless)
+            except Exception:
+                self._browser = await self._pw.chromium.launch(
+                    headless=self.headless, channel="chrome")
+            # TLS verification stays on: the session cookie travels on this context.
+            self.context = await self._browser.new_context(accept_downloads=False)
+            self.context.set_default_timeout(self.timeout_ms)
+        except Exception:
+            # The caller never gets an object to close, so release the driver here.
+            await self.close()
+            raise
         return self
 
     async def new_page(self):

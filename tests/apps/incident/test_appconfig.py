@@ -2,9 +2,11 @@ import json
 from incident_scraper import appconfig
 
 def test_defaults_when_missing(tmp_path):
+    from pathlib import Path
     cfg = appconfig.load(tmp_path / "nope.json")
     assert cfg["portal_url"] == "https://portal.contoso.example"
-    assert cfg["output_dir"] == "output"
+    # Suite spec 11.6: unset -> Documents/Contoso Reports/Incident Reports (was "output").
+    assert Path(cfg["output_dir"]).parts[-2:] == ("Contoso Reports", "Incident Reports")
     assert cfg["workers"] == 4
     assert cfg["pseudonymize"] is False
     assert cfg["username"] is None

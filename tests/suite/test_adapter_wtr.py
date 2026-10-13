@@ -279,8 +279,9 @@ def test_suite_shutdown_saves_pending_roster_edits(qapp, tmp_appdata, memory_vau
 
 def test_mount_apps_mounts_wtr(monkeypatch):
     import reporting_suite.__main__ as m
-    from reporting_suite.adapters import downloader, rmx, wtr
+    from reporting_suite.adapters import downloader, incident, rmx, wtr
     seen = []
+    monkeypatch.setattr(incident, "mount", lambda w, s: seen.append("incident"))
     monkeypatch.setattr(downloader, "mount", lambda w, s: seen.append("rd"))
     monkeypatch.setattr(rmx, "mount", lambda w, s: seen.append("rmx"))
     monkeypatch.setattr(wtr, "mount", lambda w, s: seen.append("wtr"))

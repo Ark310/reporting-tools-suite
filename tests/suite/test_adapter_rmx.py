@@ -270,8 +270,9 @@ def test_mount_embeds(qapp, tmp_appdata, memory_vault, monkeypatch):
 
 def test_mount_apps_mounts_rmx_before_wtr(monkeypatch):
     import reporting_suite.__main__ as m
-    from reporting_suite.adapters import downloader, rmx, wtr
+    from reporting_suite.adapters import downloader, incident, rmx, wtr
     seen = []
+    monkeypatch.setattr(incident, "mount", lambda w, s: seen.append("incident"))
     monkeypatch.setattr(downloader, "mount", lambda w, s: seen.append("rd"))
     monkeypatch.setattr(wtr, "mount", lambda w, s: seen.append("wtr"))
     monkeypatch.setattr(rmx, "mount", lambda w, s: seen.append("rmx"))

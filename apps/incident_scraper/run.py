@@ -36,11 +36,16 @@ class _LiveOps:
     async def _ensure(self):
         if self._br is None:
             from .portal.async_browser import AsyncBrowser
-            from .portal.tradedesk_login import tradedesk_login_once
+            from reporting_suite.auth import hooks
+            from reporting_suite.settings.url_policy import check
+            # Checked where it is used, before a browser opens (suite spec 11.4).
+            self.base = check("support", self.base)
             self._br = await AsyncBrowser(headless=True, base=self.base).open()
             log.info("Signing in to the portal...")
-            if not await tradedesk_login_once(self._br, self.user, self.pw):
-                raise RuntimeError("login failed")
+            # The suite's shared Support-portal session (Settings tab), two-factor
+            # code included. The broker runs on its own thread, so this loop and
+            # the GUI thread are never blocked while a code is asked for.
+            await hooks.attach_support_async(self._br.context, self.base)
 
     async def discover(self):
         from .discovery import discover_all
@@ -138,8 +143,8 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--run-date", default=date.today().isoformat())
     ap.add_argument("--settings", default=None,
-                    help="path to incident_settings.json "
-                         "(else bootstraps from the KB scraper)")
+                    help="ignored; portal credentials come from the "
+                         "Contoso Reporting Suite's Settings tab")
     ap.add_argument("--max-failure-rate", type=float, default=0.5,
                     help="return non-zero if failed/discovered exceeds this")
     args = ap.parse_args(argv)
