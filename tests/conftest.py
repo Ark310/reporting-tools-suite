@@ -36,8 +36,10 @@ def memory_vault():
     old = keyring.get_keyring()
     v = MemoryVault()
     keyring.set_keyring(v)
-    yield v
-    keyring.set_keyring(old)
+    try:
+        yield v
+    finally:
+        keyring.set_keyring(old)
 
 
 @pytest.fixture

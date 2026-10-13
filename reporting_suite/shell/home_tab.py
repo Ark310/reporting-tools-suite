@@ -12,10 +12,10 @@ from reporting_suite.shell.theme import PALETTE
 
 PORTALS = {"support": "Support portal", "reports": "Reports portal"}
 APPS = [
-    ("Incident Reports", "Pull incident data from the Support portal into reports."),
-    ("Resource Matrix", "Build the resource allocation matrix from Support data."),
-    ("Weekly Time Ledger", "Compile weekly time entries into a ledger workbook."),
-    ("Report Downloader", "Download scheduled reports from the Reports portal."),
+    ("Incident Reports", "Collects every incident report from the Support portal and builds an Excel workbook and an interactive HTML dashboard."),
+    ("Resource Matrix", "Shows monthly capacity, utilisation and sprint load for each department and person, using Support portal reports, holidays and leave."),
+    ("Weekly Time Ledger", "Builds the weekly General Report of staff hours as Excel and PDF, and can email it through Outlook."),
+    ("Report Downloader", "Runs the saved client reports (Total Effort and Momentum) on the Reports portal for each client, saves the PDF and Excel files, and builds the Litware billing CSV."),
 ]
 
 

@@ -6,6 +6,7 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
 
 from reporting_suite import PRODUCT_NAME, SUITE_VERSION
+from reporting_suite.shell.theme import PALETTE
 
 LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "Contoso-logo.png"
 
@@ -23,7 +24,7 @@ class Header(QFrame):
         if not pm.isNull():
             self.logo.setPixmap(pm.scaledToHeight(28, Qt.SmoothTransformation))
         self.title = QLabel(PRODUCT_NAME)
-        self.title.setStyleSheet("font-size: 13pt; font-weight: 600; color: #3f4f82;")
+        self.title.setStyleSheet(f"font-size: 13pt; font-weight: 600; color: {PALETTE['brand_deep']};")
         self.pill = QLabel(f"v{SUITE_VERSION}")
         self.pill.setProperty("pill", True)
         self.pill.setFixedHeight(20)

@@ -1,3 +1,4 @@
+import pytest
 from PySide6.QtWidgets import QLabel
 from reporting_suite import credit
 
@@ -51,6 +52,8 @@ def test_home_last_run(qapp):
 
 def test_footer_paint_verifies(qapp, monkeypatch):
     from reporting_suite.shell.footer import Footer
+    from reporting_suite.shell import tamper
+    tamper._reset()
     calls = []
     monkeypatch.setattr(credit, "verify", lambda: calls.append(1))
     f = Footer(); f.resize(400, 28); f.grab()
@@ -65,3 +68,36 @@ def test_stylesheet_uses_brand(qapp):
 def test_logo_asset_exists():
     from reporting_suite.shell.header import LOGO_PATH
     assert LOGO_PATH.is_file()
+
+
+@pytest.fixture
+def fresh_tamper():
+    from reporting_suite.shell import tamper
+    tamper._reset()
+    yield tamper
+    tamper._reset()
+
+
+def test_tamper_notice_and_exit_once(qapp, monkeypatch, fresh_tamper):
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from reporting_suite import _sig
+    shown, exits = [], []
+    monkeypatch.setattr(QMessageBox, "critical", lambda *a, **k: shown.append(a))
+    monkeypatch.setattr(QApplication, "exit", lambda *a, **k: exits.append(a))
+    monkeypatch.setattr(_sig, "NAME", "Someone Else")
+    assert fresh_tamper.check_or_quit() is False
+    assert fresh_tamper._tampered is True
+    assert fresh_tamper.check_or_quit() is False
+    qapp.processEvents()
+    import time
+    time.sleep(0.05); qapp.processEvents()
+    assert len(shown) == 1 and len(exits) == 1
+    assert exits[0] == (3,)
+
+
+def test_intact_credit_cached(qapp, monkeypatch, fresh_tamper):
+    calls = []
+    real = credit.verify
+    monkeypatch.setattr(credit, "verify", lambda: (calls.append(1), real())[1])
+    assert fresh_tamper.check_or_quit() and fresh_tamper.check_or_quit()
+    assert len(calls) == 1

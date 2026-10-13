@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWid
 from reporting_suite.shell.footer import Footer
 from reporting_suite.shell.header import Header
 from reporting_suite.shell.home_tab import HomeTab
+from reporting_suite.shell.theme import PALETTE
 
 APP_TABS = ["Incident Reports", "Resource Matrix", "Weekly Time Ledger", "Report Downloader"]
 
@@ -12,7 +13,7 @@ APP_TABS = ["Incident Reports", "Resource Matrix", "Weekly Time Ledger", "Report
 def _placeholder(text: str) -> QLabel:
     lab = QLabel(text)
     lab.setAlignment(Qt.AlignCenter)
-    lab.setStyleSheet("color: #6b7480; font-size: 11pt;")
+    lab.setStyleSheet(f"color: {PALETTE['muted']}; font-size: 11pt;")
     return lab
 
 
