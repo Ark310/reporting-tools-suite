@@ -3,10 +3,10 @@
 One context means the login cookie is shared, so every scraper can open its own
 page without re-authenticating.
 
-Chrome is driven through `channel="chrome"` rather than a bundled browser, so
-the exe does not have to ship one. That is a real dependency: a machine with no
-Google Chrome installed fails here, which is why `open()` cleans up after itself
-rather than leaking a driver subprocess when it cannot start.
+The suite ships Playwright's bundled Chromium and launches that first; an
+installed Google Chrome (`channel="chrome"`) is the fallback when the bundled
+browser is missing. If neither starts, `open()` cleans up after itself rather
+than leaking a driver subprocess.
 """
 from __future__ import annotations
 
@@ -43,10 +43,18 @@ class PortalBrowser:
 
         self._pw = sync_playwright().start()
         try:
-            self._browser = self._pw.chromium.launch(
-                headless=self.headless, channel="chrome",
-                slow_mo=self.slow_mo_ms,
-                args=[] if self.headless else ["--start-maximized"])
+            # Bundled Chromium first (suite spec 11.8); installed Chrome only
+            # when the bundled browser is missing.
+            try:
+                self._browser = self._pw.chromium.launch(
+                    headless=self.headless,
+                    slow_mo=self.slow_mo_ms,
+                    args=[] if self.headless else ["--start-maximized"])
+            except Exception:
+                self._browser = self._pw.chromium.launch(
+                    headless=self.headless, channel="chrome",
+                    slow_mo=self.slow_mo_ms,
+                    args=[] if self.headless else ["--start-maximized"])
             # accept_downloads matters: the report scraper captures an
             # Export CSV download on this context. TLS verification is NOT
             # disabled - real credentials cross this connection.

@@ -14,8 +14,9 @@ the TEXT, never as a cell fill, because fills across ten columns make a plaid.
 from __future__ import annotations
 
 # Brand
-BRAND = "#0f4c81"
-BRAND_DEEP = "#0b3a63"
+# The suite palette (reporting_suite.shell.theme.PALETTE).
+BRAND = "#51639e"
+BRAND_DEEP = "#3f4f82"
 
 # Surfaces. The grid is paper; nothing competes with the numbers.
 PAPER = "#ffffff"
@@ -24,8 +25,8 @@ ROW_ALT = "#fafbfc"      # barely there: helps the eye track one row across ten
 LINE = "#e5e8ed"
 
 # Text
-INK = "#1b2430"          # every numeral, by default
-MUTED = "#6b7280"        # labels, units, and the reason a value is missing
+INK = "#1e2536"          # every numeral, by default
+MUTED = "#6b7480"        # labels, units, and the reason a value is missing
 
 # Exceptions only. Both are dark enough to pass contrast on white, so the
 # meaning survives greyscale printing and colour-blind readers alike — the
@@ -38,7 +39,7 @@ OVER = "#a15c00"         # above the expected range
 LINK = "#0f4c81"
 
 # Department rows are marked by weight and this left edge, not by a fill.
-EDGE = "#0f4c81"
+EDGE = BRAND
 
 # Notice blocks — the banner above the grid and the footer under a drill-down.
 # A tint is right here and wrong in the grid: these are single full-width bands

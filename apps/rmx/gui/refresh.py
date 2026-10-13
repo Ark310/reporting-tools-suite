@@ -122,17 +122,22 @@ class PortalWorker(QThread):
         return self._code
 
     def run(self) -> None:
+        # Runs on this QThread, never the UI thread: attach_support can block
+        # for minutes while the suite's sign-in waits for a two-factor code.
         from rmx.portal.browser import PortalBrowser
-        from rmx.portal.login import sign_in
         from rmx.portal.scrape import ScrapeResult, fetch_all
+        from reporting_suite.auth.hooks import attach_support
+        from reporting_suite.settings import store
+        from reporting_suite.settings.url_policy import check
 
         result = ScrapeResult()
         try:
             self.step.emit("Starting Chrome…")
-            with PortalBrowser(headless=True) as browser:
+            with PortalBrowser(base=store.load()["support_url"],
+                               headless=True) as browser:
                 self.step.emit("Signing in…")
-                sign_in(browser, self._username, self._password,
-                        code_provider=self._ask_for_code)
+                # The suite's shared Support-portal session (Settings tab).
+                attach_support(browser.context, check("support", browser.base))
 
                 self.step.emit("Reading holidays, leave and the user list…")
                 result = fetch_all(browser, REPORTS, self._into)
@@ -144,29 +149,13 @@ class PortalWorker(QThread):
 
 def refresh_from_portal(window) -> None:
     """Sign in, fetch, reload, then say what happened."""
-    username = creds.load_username()
-    password = creds.load_password(username)
-
-    # Only ask when something is missing. A remembered sign-in goes straight
-    # through to the authenticator prompt, which is the whole point.
-    if not username or not password:
-        ask = SignInDialog(username, password, window)
-        if ask.exec() != QDialog.DialogCode.Accepted:
-            return
-        username = ask.username.text().strip()
-        password = ask.password.text()
-        if not username or not password:
-            QMessageBox.warning(window, "Sign in",
-                                "A username and password are both needed.")
-            return
-        if ask.remember.isChecked():
-            if not creds.save(username, password):
-                QMessageBox.information(
-                    window, "Sign in",
-                    "Signing in now, but this computer would not save the "
-                    "password, so it will be asked for again next time.")
-        else:
-            creds.forget(username)
+    # Sign-in is the suite's shared Support-portal session, set up once in
+    # Settings; this app no longer asks for its own username and password.
+    from reporting_suite.settings.settings_tab import has_credentials
+    if not has_credentials("support"):
+        QMessageBox.information(window, "Sign in", "Set up your support portal sign-in in Settings first.")
+        getattr(window, "suite_show_settings", lambda: None)()
+        return
 
     progress = QProgressDialog("Connecting to the portal…", None, 0, 0, window)
     progress.setWindowTitle("Refreshing from the portal")
@@ -175,8 +164,7 @@ def refresh_from_portal(window) -> None:
     progress.setMinimumWidth(440)
     progress.show()
 
-    worker = PortalWorker(username, password,
-                          Path(window.settings.resolved_data_folder()), window)
+    worker = PortalWorker("", "", Path(window.settings.resolved_data_folder()), window)
 
     def on_step(message: str) -> None:
         progress.setLabelText(message)

@@ -63,7 +63,9 @@ def month_label(day: date) -> str:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, splash=None):
+    def __init__(self, splash=None, embedded: bool = False):
+        """`embedded=True` is the suite tab: the logo/title/version header is
+        hidden because the suite's own header and About carry them."""
         super().__init__()
         self.settings = settings_store.load()
         self.loaded = None
@@ -97,7 +99,10 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        layout.addWidget(self._header())
+        self.header = self._header()
+        layout.addWidget(self.header)
+        if embedded:
+            self.header.hide()
         layout.addWidget(self._filters())
         self.legend = self._legend()
         layout.addWidget(self.legend)
@@ -154,7 +159,7 @@ class MainWindow(QMainWindow):
         except Exception as problem:
             self.banner.setText(
                 f"The saved data could not be loaded: {problem}  —  "
-                f"check the Raw Data folder beside the app, or press "
+                f"check the Raw Data folder, or press "
                 f"“Refresh from portal” to download it again.")
             self.banner.setVisible(True)
             self.status.setText(f"Could not load: {problem}")
@@ -601,10 +606,10 @@ class MainWindow(QMainWindow):
         """
         if not self.settings.auto_refresh:
             return
-        from rmx.store import creds
+        # The saved sign-in is the suite's shared Support-portal one.
+        from reporting_suite.settings.settings_tab import has_credentials
 
-        username = creds.load_username()
-        if not creds.is_remembered(username):
+        if not has_credentials("support"):
             self.status.setText(
                 self.status.text()
                 + "   Press “Refresh from portal” for the latest data.")

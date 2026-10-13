@@ -50,7 +50,8 @@ class _SessionBridge(QObject):
 
 def mount_apps(window) -> None:
     """Tasks 10-13 mount each app's tab and its settings section here."""
-    from reporting_suite.adapters import downloader, wtr
+    from reporting_suite.adapters import downloader, rmx, wtr
+    rmx.mount(window, window.settings)
     wtr.mount(window, window.settings)
     downloader.mount(window, window.settings)
 

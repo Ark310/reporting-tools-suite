@@ -23,6 +23,12 @@ def app_dir() -> Path:
     return Path(base) / APP_DIR_NAME
 
 
+def suite_data_dir() -> Path:
+    """This app's runtime data in the suite: %APPDATA%/Contoso Reporting Suite/rmx."""
+    base = os.environ.get("APPDATA") or str(Path.home())
+    return Path(base) / "Contoso Reporting Suite" / "rmx"
+
+
 def project_root() -> Path:
     """The folder the app's data sits beside.
 
@@ -70,10 +76,15 @@ class Settings:
             return Basis.TO_DATE
 
     def resolved_data_folder(self) -> Path:
-        """Where the portal exports live. Defaults to the project's Raw Data."""
+        """Where the portal exports live.
+
+        In the suite the default is Raw Data under the suite's own app data,
+        not beside the exe: the install folder is not the user's to write in,
+        and a refresh downloads into this folder.
+        """
         if self.data_folder:
             return Path(self.data_folder)
-        return project_root() / "Raw Data"
+        return suite_data_dir() / "Raw Data"
 
 
 def settings_path() -> Path:
