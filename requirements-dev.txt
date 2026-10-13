@@ -3,4 +3,3 @@ pytest==8.3.4
 pytest-asyncio>=0.23
 pytest-mock==3.14.0
 pyinstaller==6.11.1
-tkcalendar==1.6.1

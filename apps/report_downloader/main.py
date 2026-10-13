@@ -26,8 +26,9 @@ def _configure_playwright_path() -> None:
 
 _configure_playwright_path()
 
-from report_downloader.gui import launch_gui  # noqa: E402  (after env setup)
-
 
 if __name__ == "__main__":
-    launch_gui()
+    # The Tk window is gone: Report Downloader is now a tab of the suite.
+    from reporting_suite.__main__ import main  # noqa: E402  (after env setup)
+
+    raise SystemExit(main())

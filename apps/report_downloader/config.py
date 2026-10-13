@@ -20,6 +20,9 @@ class Config:
     output_folder_effort_excel: str = ""
     output_folder_momentum: str = ""
     output_folder_billing: str = ""
+    # Set by load() when the file could not be used as-is: shown in the panel's
+    # banner instead of silently resetting. Never written by save().
+    load_error: str = ""
 
 
 def default_config_path() -> Path:
@@ -63,13 +66,31 @@ def load(path: Path | None = None) -> Config:
     if not path.exists():
         return Config()
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
-        return Config()
+        data = path.read_bytes()
+    except OSError as exc:
+        # Left in place: a file OneDrive or antivirus is holding is fine once released.
+        return Config(load_error=f"Report Downloader settings in {path} could not be read "
+                                 f"({exc.__class__.__name__}). Save folders were not loaded.")
+    try:
+        raw = json.loads(data.decode("utf-8"))
+        if not isinstance(raw, dict):
+            raise ValueError("not a JSON object")
+    except ValueError:                      # JSONDecodeError and UnicodeDecodeError
+        aside = path.with_name(path.name + ".corrupt")
+        try:
+            path.replace(aside)
+            where = f"It was set aside as {aside.name}."
+        except OSError:
+            where = "It could not be moved aside."
+        return Config(load_error=f"Report Downloader settings in {path} were unreadable. {where} "
+                                 "Save folders were reset; choose them again on the Save folders tab.")
+    load_error = ""
     try:
         password = _decrypt(raw.get("password_encrypted", ""))
     except Exception:
         password = ""
+        load_error = ("The password saved by the old Report Downloader could not be decrypted "
+                      "on this PC and was ignored. Sign-in now comes from Settings.")
     return Config(
         url=raw.get("url", ""),
         username=raw.get("username", ""),
@@ -79,4 +100,5 @@ def load(path: Path | None = None) -> Config:
         output_folder_effort_excel=raw.get("output_folder_effort_excel", ""),
         output_folder_momentum=raw.get("output_folder_momentum", ""),
         output_folder_billing=raw.get("output_folder_billing", ""),
+        load_error=load_error,
     )

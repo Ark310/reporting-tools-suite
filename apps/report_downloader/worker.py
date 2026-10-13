@@ -324,7 +324,7 @@ def run_job(spec: JobSpec, auto: Automation, events, stop_flag: threading.Event)
                         try:
                             log("Disconnecting from session...")
                             if auto.disconnect(page):
-                                log("Disconnected cleanly.")
+                                log("Session kept for this launch; it disconnects when the suite closes.")
                             else:
                                 log(
                                     "WARNING: Disconnect button not found. Please click 'Disconnect' manually.",
