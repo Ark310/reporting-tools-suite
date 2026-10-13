@@ -62,3 +62,17 @@ def mount(window, settings_tab) -> QWidget:
     settings_tab.add_app_section(TAB, _settings_widget())
     tabs.run_page, tabs.settings_page = inner, page
     return tabs
+
+
+def last_run() -> tuple[str, str | None]:
+    """(when, output folder) from the report already on disk; never raises."""
+    from reporting_suite.adapters._when import NEVER
+    try:
+        from incident_scraper import appconfig
+        from incident_scraper.gui.lastreport import read_last_report
+        info = read_last_report(appconfig.load()["output_dir"])
+        if not info:
+            return NEVER
+        return (info["label"], info["dir"])
+    except Exception:                       # noqa: BLE001 - a card must never break the shell
+        return NEVER

@@ -33,3 +33,30 @@ def mount(window, settings_tab) -> QWidget:
     window.set_app_widget(TAB, inner)
     settings_tab.add_app_section(TAB, _settings_widget(inner))
     return inner
+
+
+def last_run() -> tuple[str, str | None]:
+    """The period last looked at, with the data folder; never raises.
+
+    rmx records no refresh time, only the window last viewed. With no window
+    recorded the answer is "—" and the data folder."""
+    from reporting_suite.adapters._when import NEVER
+    try:
+        import json
+        from pathlib import Path
+
+        from rmx.store import settings as st
+        path = st.settings_path()
+        if not path.is_file():
+            return NEVER
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            return NEVER
+        cfg = st.load()
+        folder = cfg.resolved_data_folder()
+        shown = str(folder) if Path(folder).is_dir() else None
+        if cfg.last_start and cfg.last_end:
+            return (f"{cfg.last_start} to {cfg.last_end}", shown)
+        return ("—", shown)
+    except Exception:                       # noqa: BLE001
+        return NEVER

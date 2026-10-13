@@ -39,3 +39,19 @@ def mount(window, settings_tab) -> QWidget:
 
     hooks.on_shutdown(save_pending_roster)
     return inner
+
+
+def last_run() -> tuple[str, str | None]:
+    """(when, output folder) from WTR's last-run snapshot; never raises."""
+    from reporting_suite.adapters._when import NEVER, stamp
+    try:
+        from pathlib import Path
+
+        from wtr.store import config, last_run as snapshot
+        payload = snapshot.load_snapshot()
+        if not payload or not payload.get("saved_at"):
+            return NEVER
+        root = Path(str(config.load().get("output_root") or ""))
+        return (stamp(payload["saved_at"]), str(root) if root.is_dir() else None)
+    except Exception:                       # noqa: BLE001
+        return NEVER

@@ -57,6 +57,42 @@ def mount_apps(window) -> None:
     downloader.mount(window, window.settings)
 
 
+def refresh_home(window) -> None:
+    """Fill the Home cards from each adapter's last_run() (tiny file reads)."""
+    from reporting_suite.adapters import downloader, incident, rmx, wtr
+    for app, mod in (("Incident Reports", incident), ("Resource Matrix", rmx),
+                     ("Weekly Time Ledger", wtr), ("Report Downloader", downloader)):
+        try:
+            when, path = mod.last_run()
+        except Exception:                   # noqa: BLE001
+            when, path = "never", None
+        window.home.set_last_run(app, when, path)
+
+
+def open_output(path: str) -> bool:
+    """Open a folder or file in the shell; nothing happens for a path that is gone."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+    if not path or not Path(path).exists():
+        return False
+    return bool(QDesktopServices.openUrl(QUrl.fromLocalFile(path)))
+
+
+def wire_shell(window) -> None:
+    """Home cards, Help and About."""
+    from reporting_suite.shell import help as help_mod
+    from reporting_suite.shell.about import AboutDialog
+
+    def on_tab(_i: int) -> None:
+        if window.tabs.currentWidget() is window.home:
+            refresh_home(window)
+    window.tabs.currentChanged.connect(on_tab)
+    window.home.open_output_requested.connect(open_output)
+    window.help_button.clicked.connect(lambda: help_mod.open_guide(window))
+    window.about_button.clicked.connect(lambda: AboutDialog(window).exec())
+    refresh_home(window)
+
+
 def _request_sign_in(window, portal: str) -> None:
     from reporting_suite.settings.settings_tab import has_credentials
     if not has_credentials(portal):
@@ -114,6 +150,7 @@ def build_window(show_splash: bool = True):
     broker.on_change.append(w.session_bridge.notify)
     w.home.sign_in_requested.connect(lambda portal: _request_sign_in(w, portal))
     mount_apps(w)
+    wire_shell(w)
 
     if splash is not None:
         w.splash = splash

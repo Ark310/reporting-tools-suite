@@ -1,4 +1,4 @@
-"""56px header bar: logo, title, version pill, Help button."""
+"""56px header bar: logo, title, version pill, About and Help buttons."""
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -31,8 +31,12 @@ class Header(QFrame):
         self.help_button = QPushButton("Help")
         self.help_button.setProperty("secondary", True)
         self.help_button.setCursor(Qt.PointingHandCursor)
+        self.about_button = QPushButton("About")
+        self.about_button.setProperty("secondary", True)
+        self.about_button.setCursor(Qt.PointingHandCursor)
         lay.addWidget(self.logo)
         lay.addWidget(self.title)
         lay.addWidget(self.pill, 0, Qt.AlignVCenter)
         lay.addStretch(1)
+        lay.addWidget(self.about_button)
         lay.addWidget(self.help_button)

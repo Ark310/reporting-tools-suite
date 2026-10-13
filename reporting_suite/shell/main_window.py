@@ -29,6 +29,7 @@ class SuiteWindow(QMainWindow):
         lay.setSpacing(0)
         self.header = Header()
         self.help_button = self.header.help_button
+        self.about_button = self.header.about_button
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
         self.home = HomeTab()

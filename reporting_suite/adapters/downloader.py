@@ -86,3 +86,27 @@ def mount(window, settings_tab) -> QWidget:
     settings_tab.add_app_section(TAB, _settings_widget())
     hooks.on_shutdown(_disconnect_reports)
     return tabs
+
+
+def last_run() -> tuple[str, str | None]:
+    """(when, billing folder) from the newest file there; never raises."""
+    from reporting_suite.adapters._when import NEVER
+    try:
+        import os
+        from datetime import datetime
+        from pathlib import Path
+
+        from report_downloader import config as cfg_mod
+        raw = cfg_mod.load().output_folder_billing
+        if not raw or not Path(raw).is_dir():
+            return NEVER
+        folder = Path(raw)
+        newest = max((e.stat().st_mtime for e in os.scandir(folder) if e.is_file()),
+                     default=None)
+        if newest is None:
+            return NEVER
+        from reporting_suite.adapters._when import stamp
+        return (stamp(datetime.fromtimestamp(newest).isoformat(timespec="seconds")),
+                str(folder))
+    except Exception:                       # noqa: BLE001
+        return NEVER
