@@ -34,6 +34,10 @@ def has_credentials(portal: str) -> bool:
     return bool(user) and bool(secrets.load_password(portal, user))
 
 
+class RedirectRejected(RuntimeError):
+    """The Reports portal redirected off the allowed host before sign-in."""
+
+
 def _scrub(text: str, password: str) -> str:
     return text.replace(password, REDACTED) if password else text
 
@@ -47,6 +51,8 @@ def friendly_error(exc: BaseException, password: str = "") -> str:
         msg = "No sign-in is saved for this portal. Enter your username and password, then press Save."
     elif isinstance(exc, SignInCancelled):
         msg = "Sign-in was cancelled: no verification code was entered."
+    elif isinstance(exc, RedirectRejected):
+        msg = "The Reports portal redirected to an address that is not allowed."
     elif isinstance(exc, UrlRejected):
         msg = str(exc)                       # our own fixed text: "Not an allowed … address."
     elif name == "LoginFailed":
@@ -354,6 +360,10 @@ def _test_reports(broker) -> None:
     with tempfile.TemporaryDirectory(prefix="suite-signin-") as tmp:
         with rb.launch(headless=True, downloads_dir=Path(tmp)) as (_browser, context, page):
             page.goto(base, wait_until="load")
+            try:
+                check("reports", page.url)      # a redirect must not carry the password off-host
+            except UrlRejected:
+                raise RedirectRejected() from None
             if not rb.is_login_screen(page, wait_ms=15_000):
                 raise rb.LoginFailed("The Reports portal did not show its sign-in page.")
             rb.login(page, username=user, password=pw)

@@ -56,3 +56,29 @@ def test_report_downloader_dpapi_import(memory_vault, tmp_appdata):
     assert memory_vault.d[("ContosoReportingSuite/ReportsPortal", "erin")] == "dummy-pass-1"
     assert store.load()["reports_username"] == "erin"
     assert "dummy-pass-1" not in store.settings_path().read_text("utf-8")
+
+
+def test_numeric_and_empty_usernames_do_not_crash(memory_vault, tmp_appdata):
+    d = tmp_appdata / ".contoso"
+    d.mkdir()
+    (d / "wtr_settings.json").write_text(json.dumps({"username": 12345}), "utf-8")
+    (d / "incident_settings.json").write_text(json.dumps({"username": ""}), "utf-8")
+    memory_vault.d[("ContosoKBScraper-TicketPortal", "12345")] = "numpw"
+    from reporting_suite.settings import migrate
+    found = migrate.find_legacy()
+    assert [(l.portal, l.username) for l in found] == [("support", "12345")]
+    assert isinstance(found[0].username, str)
+    assert migrate.import_legacy(found[0])
+    assert memory_vault.d[("ContosoReportingSuite/SupportPortal", "12345")] == "numpw"
+
+
+def test_dedupe_tolerates_non_string_username(monkeypatch):
+    from reporting_suite.settings import migrate
+    items = [migrate.Legacy("support", "A", 7, lambda: "x"),
+             migrate.Legacy("support", "B", "7", lambda: "x"),
+             migrate.Legacy("support", "C", None, lambda: "x")]
+    monkeypatch.setattr(migrate, "_kb_items", lambda: items)
+    monkeypatch.setattr(migrate, "_rmx_items", lambda: [])
+    monkeypatch.setattr(migrate, "_rd_items", lambda: [])
+    out = migrate.find_legacy()
+    assert [(l.username, l.source) for l in out] == [("7", "A and B")]

@@ -57,13 +57,21 @@ def test_home_sign_in_routes_to_settings_test(memory_vault, tmp_appdata, qapp, m
 def test_main_exits_3_on_tamper(memory_vault, tmp_appdata, qapp, monkeypatch):
     from PySide6.QtWidgets import QMessageBox
     from reporting_suite import __main__ as m, credit
+    from reporting_suite.shell import tamper
     def bad():
         raise credit.TamperError("x")
     monkeypatch.setattr(credit, "verify", bad)
     shown = []
     monkeypatch.setattr(QMessageBox, "critical", staticmethod(lambda *a, **k: shown.append(a)))
-    assert m.main() == 3
-    assert shown and "modified" in shown[0][2]
+    built = []
+    monkeypatch.setattr(m, "build_window", lambda *a, **k: built.append(1))
+    tamper._reset()
+    try:
+        assert m.main() == 3            # tamper.check_or_quit (R10) exits the loop with 3
+    finally:
+        tamper._reset()
+    assert len(shown) == 1 and shown[0][1] == tamper.TITLE and shown[0][2] == tamper.MESSAGE
+    assert built == []                  # no window is built for a tampered copy
 
 
 def test_apps_on_sys_path():

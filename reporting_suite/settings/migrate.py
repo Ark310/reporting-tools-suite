@@ -52,7 +52,8 @@ def _kb_items() -> list[Legacy]:
     for source, name in (("Weekly Time Ledger", "wtr_settings.json"),
                          ("Incident Reports", "incident_settings.json")):
         cfg = _json(base / name)
-        user = (cfg.get("username") or "").strip() if isinstance(cfg.get("username"), str) else ""
+        raw = cfg.get("username")
+        user = str(raw).strip() if raw is not None else ""
         if not user or not _vault_get(KB_SERVICE, user):
             continue
         if user in by_user:
@@ -102,6 +103,9 @@ def find_legacy() -> list[Legacy]:
     # The same account saved by two apps is offered once.
     out, seen = [], {}
     for item in found:
+        item.username = str(item.username).strip() if item.username is not None else ""
+        if not item.username:
+            continue                 # a malformed legacy config is skipped, never fatal
         key = (item.portal, item.username.lower())
         if key in seen:
             seen[key].source += " and " + item.source

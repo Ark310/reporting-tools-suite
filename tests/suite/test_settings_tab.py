@@ -176,3 +176,87 @@ def test_banner_hides_after_save(memory_vault, tmp_appdata, qapp):
     t = SettingsTab(); t.show_welcome()
     t.support.username.setText("u"); t.support.password.setText("p")
     assert t.support.save() and t.banner.isHidden()
+
+
+class _FakeReportsBrowser:
+    """Stands in for report_downloader.automation.browser; records the call order."""
+
+    def __init__(self, landed_url):
+        self.landed_url, self.calls, self.exited = landed_url, [], False
+
+    def install(self, monkeypatch):
+        from contextlib import contextmanager
+        from report_downloader.automation import browser as rb
+        from reporting_suite.auth import hooks
+        from reporting_suite.settings import settings_tab
+        fake = self
+
+        class Page:
+            url = ""
+            def goto(self, url, **k):
+                fake.calls.append(("goto", url)); self.url = fake.landed_url
+
+        @contextmanager
+        def launch(*, headless, downloads_dir):
+            fake.calls.append(("launch", headless))
+            try:
+                yield object(), "CTX", Page()
+            finally:
+                fake.exited = True
+
+        real_check = settings_tab.check
+        def check(portal, url):
+            fake.calls.append(("check", url)); return real_check(portal, url)
+
+        monkeypatch.setattr(rb, "launch", launch)
+        monkeypatch.setattr(rb, "is_login_screen", lambda page, **k: fake.calls.append(("is_login",)) or True)
+        monkeypatch.setattr(rb, "login", lambda page, *, username, password: fake.calls.append(("login", username)))
+        monkeypatch.setattr(hooks, "capture", lambda portal, ctx: fake.calls.append(("capture", portal, ctx)))
+        monkeypatch.setattr(settings_tab, "check", check)
+        return fake
+
+
+def _save_reports(memory_vault):
+    from reporting_suite.settings import secrets, store
+    d = store.load(); d["reports_username"] = "rep"; store.save(d)
+    secrets.save_password("reports", "rep", "RepPw9")
+
+
+def test_test_reports_order_policy_login_capture(memory_vault, tmp_appdata, monkeypatch):
+    from reporting_suite.settings import settings_tab
+    _save_reports(memory_vault)
+    fake = _FakeReportsBrowser("http://reports.contoso.example/login").install(monkeypatch)
+    settings_tab._test_reports(None)
+    names = [c[0] for c in fake.calls]
+    assert names == ["check", "launch", "goto", "check", "is_login", "login", "capture"]
+    assert fake.calls[3] == ("check", "http://reports.contoso.example/login")
+    assert ("capture", "reports", "CTX") in fake.calls
+    assert fake.exited
+
+
+def test_test_reports_offhost_redirect_never_logs_in(memory_vault, tmp_appdata, monkeypatch):
+    import pytest
+    from reporting_suite.settings import settings_tab
+    _save_reports(memory_vault)
+    fake = _FakeReportsBrowser("https://evil.example.com/login").install(monkeypatch)
+    with pytest.raises(settings_tab.RedirectRejected) as ei:
+        settings_tab._test_reports(None)
+    names = [c[0] for c in fake.calls]
+    assert "login" not in names and "capture" not in names
+    assert fake.exited
+    msg = settings_tab.friendly_error(ei.value, "RepPw9")
+    assert msg == "The Reports portal redirected to an address that is not allowed."
+
+
+def test_test_reports_login_failure_exits_browser(memory_vault, tmp_appdata, monkeypatch):
+    import pytest
+    from report_downloader.automation import browser as rb
+    from reporting_suite.settings import settings_tab
+    _save_reports(memory_vault)
+    fake = _FakeReportsBrowser("http://reports.contoso.example/").install(monkeypatch)
+    def boom(page, *, username, password):
+        raise rb.LoginFailed("Login form still visible after submit")
+    monkeypatch.setattr(rb, "login", boom)
+    with pytest.raises(rb.LoginFailed):
+        settings_tab._test_reports(None)
+    assert fake.exited and "capture" not in [c[0] for c in fake.calls]

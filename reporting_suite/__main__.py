@@ -97,8 +97,10 @@ def build_window(show_splash: bool = True):
     w = SuiteWindow()
     provider = GuiCodeProvider(w)
     broker = SessionBroker({"support": portals.support_sign_in(provider)})
-    hooks.install(broker, urls=lambda: {"support": store.load()["support_url"],
-                                        "reports": store.load()["reports_url"]})
+    def urls() -> dict:
+        cfg_now = store.load()
+        return {"support": cfg_now["support_url"], "reports": cfg_now["reports_url"]}
+    hooks.install(broker, urls=urls)
     settings = SettingsTab(broker=broker, cfg=cfg)
     w.set_app_widget("Settings", settings)
     w.settings_placeholder = None
@@ -119,8 +121,8 @@ def build_window(show_splash: bool = True):
 def main() -> int:
     ensure_apps_on_path()
     from PySide6.QtGui import QIcon
-    from PySide6.QtWidgets import QApplication, QMessageBox
-    from reporting_suite import PRODUCT_NAME, credit
+    from PySide6.QtWidgets import QApplication
+    from reporting_suite import PRODUCT_NAME
     from reporting_suite.auth import hooks
     from reporting_suite.shell import tamper, theme
 
@@ -135,11 +137,9 @@ def main() -> int:
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
 
-    try:
-        credit.verify()
-    except credit.TamperError:
-        QMessageBox.critical(None, tamper.TITLE, tamper.MESSAGE)
-        return 3
+    if not tamper.check_or_quit():
+        # Ruling R10: tamper.py queues the notice and calls QApplication.exit(3).
+        return app.exec()
 
     theme.apply(app)
     app.aboutToQuit.connect(hooks.run_shutdown)
