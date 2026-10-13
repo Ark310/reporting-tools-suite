@@ -153,7 +153,9 @@ def refresh_from_portal(window) -> None:
     # Settings; this app no longer asks for its own username and password.
     from reporting_suite.settings.settings_tab import has_credentials
     if not has_credentials("support"):
-        QMessageBox.information(window, "Sign in", "Set up your support portal sign-in in Settings first.")
+        QMessageBox.information(
+            window, "Sign in",
+            "Set up your support portal sign-in in Settings first.")
         getattr(window, "suite_show_settings", lambda: None)()
         return
 

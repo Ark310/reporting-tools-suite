@@ -52,6 +52,10 @@ MONTHS_AHEAD = 3
 DRILLABLE = ("planned_hours", "burned_hours")
 # Matrix and Roster cannot be closed.
 FIXED_TABS = 2
+# Pause between the window settling and the launch auto-refresh starting.
+AUTO_REFRESH_DELAY_MS = 400
+EMBEDDED_REFRESH_TIP = ("Downloads the latest exports from the Support portal "
+                        "using your sign-in from Settings → Support portal.")
 
 
 def month_end(day: date) -> date:
@@ -67,6 +71,10 @@ class MainWindow(QMainWindow):
         """`embedded=True` is the suite tab: the logo/title/version header is
         hidden because the suite's own header and About carry them."""
         super().__init__()
+        self._embedded = embedded
+        # Embedded, the launch auto-refresh waits for the first time the tab
+        # is actually on screen (showEvent), and runs once per launch.
+        self._auto_refresh_done = False
         self.settings = settings_store.load()
         self.loaded = None
         self.matrix = None
@@ -155,7 +163,8 @@ class MainWindow(QMainWindow):
         """
         try:
             self.reload()
-            self._maybe_auto_refresh()
+            if not self._embedded:
+                self._maybe_auto_refresh()
         except Exception as problem:
             self.banner.setText(
                 f"The saved data could not be loaded: {problem}  —  "
@@ -250,14 +259,21 @@ class MainWindow(QMainWindow):
         row.addStretch(1)
         portal_button = QPushButton("Refresh from portal")
         portal_button.clicked.connect(lambda: refresh_from_portal(self))
-        portal_button.setToolTip(
-            "Signs in with your saved credentials and asks only for your "
-            "authenticator code, then downloads holidays, leave and the "
-            "reports. Right-click to forget the saved sign-in.")
         portal_button.setContextMenuPolicy(
             Qt.ContextMenuPolicy.CustomContextMenu)
-        portal_button.customContextMenuRequested.connect(
-            lambda _: forget_sign_in(self))
+        if self._embedded:
+            # Sign-in lives in the suite's Settings; the legacy saved sign-in
+            # is left alone because Settings -> Import still offers it.
+            portal_button.setToolTip(EMBEDDED_REFRESH_TIP)
+            portal_button.customContextMenuRequested.connect(
+                lambda _: getattr(self, "suite_show_settings", lambda: None)())
+        else:
+            portal_button.setToolTip(
+                "Signs in with your saved credentials and asks only for your "
+                "authenticator code, then downloads holidays, leave and the "
+                "reports. Right-click to forget the saved sign-in.")
+            portal_button.customContextMenuRequested.connect(
+                lambda _: forget_sign_in(self))
         row.addWidget(portal_button)
 
         reload_button = QPushButton("Reload exports")
@@ -615,7 +631,17 @@ class MainWindow(QMainWindow):
                 + "   Press “Refresh from portal” for the latest data.")
             return
         self.status.setText("Fetching the latest data from the portal…")
-        QTimer.singleShot(400, lambda: refresh_from_portal(self))
+        QTimer.singleShot(AUTO_REFRESH_DELAY_MS, lambda: refresh_from_portal(self))
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        # Embedded only: a hidden tab never gets a showEvent, so this is the
+        # first time the operator actually looks at the Resource Matrix. The
+        # zero-delay timer lets a pending _first_load run before it.
+        if (self._embedded and not self._auto_refresh_done
+                and self.window().isVisible()):
+            self._auto_refresh_done = True
+            QTimer.singleShot(0, self._maybe_auto_refresh)
 
     def _remember_period(self, period: Period) -> None:
         """Persist the window so the app reopens where it was left."""

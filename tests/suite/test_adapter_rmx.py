@@ -297,3 +297,106 @@ def test_auto_refresh_on_open_follows_the_suite_sign_in(qapp, tmp_appdata, monke
     monkeypatch.setattr(mw.QTimer, "singleShot", lambda ms, fn: fn())
     inner._maybe_auto_refresh()
     assert started == ([inner] if signed_in else [])
+
+
+# --- R15: embedded auto-refresh waits for the first view of the tab ------------
+
+def _mounted(monkeypatch, signed_in=True):
+    import rmx.gui.main_window as mw
+    from reporting_suite.shell.main_window import SuiteWindow
+    from reporting_suite.settings.settings_tab import SettingsTab
+    from reporting_suite.adapters import rmx as ad
+    monkeypatch.setattr("reporting_suite.settings.settings_tab.has_credentials",
+                        lambda portal: signed_in and portal == "support")
+    calls = []
+    monkeypatch.setattr(mw, "refresh_from_portal", lambda w: calls.append(w))
+    monkeypatch.setattr(mw, "AUTO_REFRESH_DELAY_MS", 0)
+    w = SuiteWindow()
+    inner = ad.mount(w, SettingsTab())
+
+    class Started:
+        """Refreshes started by THIS inner window (earlier tests' windows may
+        still have a pending first load of their own)."""
+        def __eq__(self, other):
+            return [c for c in calls if c is inner] == other
+    return w, inner, Started()
+
+
+def _spin(qapp, rounds=5):
+    for _ in range(rounds):
+        qapp.processEvents()
+
+
+def test_mounting_does_not_auto_refresh(qapp, tmp_appdata, memory_vault, monkeypatch):
+    w, inner, started = _mounted(monkeypatch)
+    _spin(qapp)                       # _first_load runs
+    w.show()
+    _spin(qapp)                       # suite visible, but on Home
+    try:
+        assert started == []
+    finally:
+        w.hide()
+
+
+def test_first_view_of_the_tab_auto_refreshes_once(qapp, tmp_appdata, memory_vault, monkeypatch):
+    w, inner, started = _mounted(monkeypatch)
+    _spin(qapp)
+    w.show()
+    try:
+        w.tabs.setCurrentWidget(inner)
+        _spin(qapp)
+        assert started == [inner]
+        w.tabs.setCurrentIndex(0)
+        _spin(qapp)
+        w.tabs.setCurrentWidget(inner)
+        _spin(qapp)
+        assert started == [inner]
+    finally:
+        w.hide()
+
+
+def test_standalone_still_auto_refreshes_at_first_load(qapp, tmp_appdata, monkeypatch):
+    import rmx.gui.main_window as mw
+    calls = []
+    monkeypatch.setattr(mw.MainWindow, "_maybe_auto_refresh", lambda self: calls.append(self))
+    standalone = mw.MainWindow()
+    standalone._first_load()
+    assert calls == [standalone]
+    embedded = mw.MainWindow(embedded=True)
+    embedded._first_load()
+    assert calls == [standalone]
+
+
+# --- R16: embedded right-click opens Settings, never forgets legacy creds ------
+
+def _refresh_button(inner):
+    from PySide6.QtWidgets import QPushButton
+    return next(b for b in inner.findChildren(QPushButton) if b.text() == "Refresh from portal")
+
+
+def test_embedded_right_click_opens_settings_and_keeps_legacy_creds(qapp, tmp_appdata, monkeypatch):
+    import rmx.gui.main_window as mw
+    import rmx.store.creds as creds
+    from PySide6.QtCore import QPoint
+    monkeypatch.setattr(creds, "forget", lambda *a: (_ for _ in ()).throw(AssertionError("forgot")))
+    monkeypatch.setattr(mw, "forget_sign_in", lambda w: (_ for _ in ()).throw(AssertionError("forgot")))
+    inner = mw.MainWindow(embedded=True)
+    shown = []
+    inner.suite_show_settings = lambda: shown.append(1)
+    button = _refresh_button(inner)
+    button.customContextMenuRequested.emit(QPoint(1, 1))
+    assert shown == [1]
+    assert button.toolTip() == ("Downloads the latest exports from the Support portal "
+                                "using your sign-in from Settings → Support portal.")
+
+
+def test_standalone_right_click_still_forgets(qapp, tmp_appdata, monkeypatch):
+    import rmx.gui.main_window as mw
+    from PySide6.QtCore import QPoint
+    forgot = []
+    monkeypatch.setattr(mw, "forget_sign_in", lambda w: forgot.append(w))
+    inner = mw.MainWindow()
+    button = _refresh_button(inner)
+    button.customContextMenuRequested.emit(QPoint(1, 1))
+    assert forgot == [inner]
+    assert "Right-click to forget the saved sign-in" in button.toolTip()
