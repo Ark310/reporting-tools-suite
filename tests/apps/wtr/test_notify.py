@@ -1,8 +1,8 @@
-"""wtr/notify — Outlook email and the weekly Task Scheduler job.
+"""wtr/notify — Outlook email. (The weekly Task Scheduler job and its tests were
+removed with the scheduler, suite spec 11.3.)
 
-**No test in this file sends an email or touches a real scheduled task.** Both
-modules take an injected seam (`dispatcher` / `runner`); the real COM and
-`schtasks` code paths are never reached from the suite.
+**No test in this file sends an email.** The module takes an injected seam
+(`dispatcher`); the real COM code path is never reached from the suite.
 """
 from __future__ import annotations
 
@@ -12,10 +12,6 @@ import pytest
 
 from wtr.notify.outlook import (
     OutlookUnavailable, default_body, default_subject, send_report,
-)
-from wtr.notify.schedule import (
-    TASK_NAME, RunnerResult, ScheduleError, command_for_run, register_weekly,
-    task_status, unregister,
 )
 
 
@@ -126,103 +122,6 @@ def test_the_body_never_contains_a_credential():
 
 def test_the_subject_names_the_week():
     assert "07-27 to 08-01" in default_subject("07-27 to 08-01", "0.0.2")
-
-
-# --- schedule -------------------------------------------------------------
-
-def test_the_weekly_task_is_registered_with_the_schedule_asked_for():
-    calls: list = []
-
-    def runner(argv):
-        calls.append(list(argv))
-        return RunnerResult(0)
-
-    name = register_weekly(day="mon", time="09:00", runner=runner)
-    argv = calls[0]
-    assert name == TASK_NAME
-    assert "/Create" in argv
-    assert argv[argv.index("/SC") + 1] == "WEEKLY"
-    assert argv[argv.index("/D") + 1] == "MON"
-    assert argv[argv.index("/ST") + 1] == "09:00"
-
-
-def test_the_task_runs_only_when_logged_on():
-    """Outlook COM needs an interactive session. A task set to run while logged
-    out would fail every week, quietly, with nobody watching."""
-    calls: list = []
-
-    def runner(argv):
-        calls.append(list(argv))
-        return RunnerResult(0)
-
-    register_weekly(runner=runner)
-    argv = calls[0]
-    assert argv[argv.index("/RL") + 1] == "LIMITED"
-    assert "/RU" not in argv, "a run-as user would make this non-interactive"
-    assert "SYSTEM" not in " ".join(argv)
-
-
-def test_the_executable_path_is_quoted():
-    """This project's path is full of spaces. An unquoted path registers happily
-    and then fails to start with no useful message."""
-    command = command_for_run()
-    assert command.startswith('"')
-    assert command.count('"') >= 2
-
-
-def test_an_invalid_day_or_time_is_refused_before_shelling_out():
-    calls: list = []
-
-    def runner(argv):
-        calls.append(argv)
-        return RunnerResult(0)
-
-    with pytest.raises(ValueError, match="day"):
-        register_weekly(day="FUNDAY", runner=runner)
-    with pytest.raises(ValueError, match="time"):
-        register_weekly(time="9am", runner=runner)
-    with pytest.raises(ValueError, match="time"):
-        register_weekly(time="25:00", runner=runner)
-    assert calls == []
-
-
-def test_a_failed_registration_raises_rather_than_reporting_success():
-    """A UI claiming a schedule exists when registration failed is worse than one
-    that says nothing: nobody finds out until a week of reports is missing."""
-    def failing(_argv):
-        return RunnerResult(1, "", "Access is denied.")
-
-    with pytest.raises(ScheduleError, match="Access is denied"):
-        register_weekly(runner=failing)
-
-
-def test_unregister_is_idempotent_when_the_task_is_already_gone():
-    def missing(_argv):
-        return RunnerResult(1, "ERROR: The system cannot find the task.", "")
-
-    unregister(runner=missing)          # must not raise
-
-
-def test_unregister_raises_on_a_real_failure():
-    def denied(_argv):
-        return RunnerResult(1, "", "Access is denied.")
-
-    with pytest.raises(ScheduleError):
-        unregister(runner=denied)
-
-
-def test_task_status_reports_none_when_there_is_no_task():
-    def missing(_argv):
-        return RunnerResult(1, "", "cannot find")
-
-    assert task_status(runner=missing) is None
-
-
-def test_task_status_parses_the_reported_status():
-    def query(_argv):
-        return RunnerResult(0, "TaskName: Contoso\nStatus:    Ready\n", "")
-
-    assert task_status(runner=query) == "Ready"
 
 
 # --- Outlook's attachment path limit --------------------------------------

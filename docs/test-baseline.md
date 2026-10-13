@@ -69,6 +69,77 @@ Adjusted:
 - `test_branding.py::test_every_palette_colour_is_lowercase_css_hex`: also covers the new `LOG_ERROR`, `LOG_WARNING`, `NOTICE_BG`
 - `test_worker.py`: unchanged (no test asserted the old "Disconnected cleanly." line)
 
+### Task 10: Weekly Time Ledger tab
+
+wtr after Task 10: 722 passed, 10 skipped, 2 deselected (was 751 passed, 11 skipped: 29 passed and
+1 skipped test removed, listed below).
+
+Removed, reason "WTR scheduler removed (spec §11.3)":
+
+- `test_notify.py` (9, the whole `# --- schedule` section; the module import of `wtr.notify.schedule`
+  went with them): `test_the_weekly_task_is_registered_with_the_schedule_asked_for`,
+  `test_the_task_runs_only_when_logged_on`, `test_the_executable_path_is_quoted`,
+  `test_an_invalid_day_or_time_is_refused_before_shelling_out`,
+  `test_a_failed_registration_raises_rather_than_reporting_success`,
+  `test_unregister_is_idempotent_when_the_task_is_already_gone`,
+  `test_unregister_raises_on_a_real_failure`, `test_task_status_reports_none_when_there_is_no_task`,
+  `test_task_status_parses_the_reported_status`
+- `test_gui_widgets.py` schedule widgets (5): `test_scheduling_is_refused_without_a_recipient`,
+  `test_enabling_the_schedule_reports_the_real_status`,
+  `test_a_failed_registration_is_reported_not_claimed_as_success`,
+  `test_the_panel_does_not_query_the_real_scheduler_on_construction`,
+  `test_the_panel_states_the_logged_on_constraint` (`LOGGED_ON_NOTE` was the weekly task's note)
+- `test_gui_widgets.py` Check button (4, plus helper `_stamped`):
+  `test_check_says_when_it_checked_so_a_second_press_is_visible`,
+  `test_a_failure_to_ask_windows_is_never_reported_as_not_scheduled`,
+  `test_a_real_schedule_is_reported_with_its_status_and_the_check_time`,
+  `test_refresh_returns_the_text_it_displayed`
+- `test_gui_widgets.py` weekly list and weekly-only validation (4, plus helper `_runner_with_task`):
+  `test_the_test_list_and_the_weekly_list_are_separate`,
+  `test_the_schedule_is_refused_when_only_the_test_list_is_filled`,
+  `test_validate_fails_loudly_when_there_are_no_weekly_recipients`,
+  `test_validate_says_when_no_task_is_registered_yet`
+- `test_gui_widgets.py::test_the_scheduled_run_emails_the_weekly_list_not_the_test_list` (was skipped,
+  "re-enabled in Task 17"; it tested the scheduled `--headless-email` run, so it is retired instead)
+
+Removed, reason "WTR scheduler removed (spec §11.3)" (`wants_cli` / `--headless-email` routing in `wtr/gui/__main__.py`):
+
+- `test_gui_widgets.py` (6): `test_the_gui_entry_point_reaches_the_real_cli`,
+  `test_the_entry_point_calls_the_cli_with_an_arity_it_accepts`,
+  `test_a_crash_in_the_cli_path_is_logged_instead_of_raising`, `test_systemexit_still_propagates`,
+  `test_a_plain_launch_does_not_route_to_the_cli`,
+  `test_a_windowed_build_gets_a_stream_before_the_cli_prints`
+- `test_cli.py::test_an_unattended_run_passes_no_provider_and_so_fails_loudly`: asserted that the
+  weekly `--headless-email` task hands `login()` no code provider; that unattended sign-in path is gone
+  (sign-in is the suite's shared session)
+
+Adjusted, reason "WTR scheduler removed (spec §11.3)" (scheduler and email mixed; the email assertions are kept):
+
+- `test_gui_widgets.py::test_the_panel_loads_and_writes_back_the_email_settings`: the two
+  `panel.day` / `panel.time` assertions dropped; sender, recipients and write-back kept
+- `test_gui_widgets.py::test_editing_the_test_list_does_not_touch_the_weekly_list`: the
+  `panel.schedule_recipient_list()` assertion dropped; the `_config["email_schedule_recipients"]`
+  assertion is kept (the stored key is untouched)
+- `test_gui_widgets.py::test_validate_reports_every_link_in_the_chain`: `len(results) >= 5` dropped
+  (the three weekly-task checks went); "all OK" and "checked" kept; input is the test list
+- `test_gui_widgets.py::test_validate_catches_something_that_is_not_an_address`: the bad address is
+  in the test list instead of the weekly list; assertion unchanged
+- `test_gui_widgets.py::test_validate_reports_an_unreachable_outlook`,
+  `test_validate_never_sends_anything`: the `runner=` (schtasks) argument removed; assertions unchanged
+
+Retargeted, reason "sign-in via the suite's shared session (spec §11.1)":
+
+- `test_cli.py::_stub_portal`: patches `reporting_suite.auth.hooks.attach_support` instead of
+  `wtr.portal.login.login` + `wtr.store.creds.load_password`; `_FakeBrowserCtx` gained a `context` and
+  its base is the policy-allowed `https://portal.contoso.example`
+- `test_cli.py::test_the_ledger_fetcher_hands_the_portal_a_way_to_ask_for_a_code`,
+  `test_the_tickets_fetcher_hands_the_portal_a_way_to_ask_for_a_code`: the assertion could not stay
+  as `seen == [provider]`, since the code provider is no longer forwarded (the broker's shared 2FA dialog
+  asks); each now asserts the fetcher attached the shared session exactly once for its portal base
+
+Fixture: `tests/apps/wtr/conftest.py::_never_touch_the_real_home` also points `APPDATA` at the temp
+directory, because `wtr.store.config.load()` now reads the suite settings file for the portal URL.
+
 ## Other layout fixes (not test edits)
 
 - `tests/__init__.py` and `tests/apps/__init__.py` added: without them importlib mode named each test package

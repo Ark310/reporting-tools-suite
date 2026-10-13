@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from wtr import __version__
 from wtr.cli import output_path, resolve_monday
 from wtr.core.calendar import monday_of, prior_windows, week_label, week_window
-from wtr.gui import assets, palette
+from wtr.gui import assets
 from wtr.gui.gridcopy import enable_copy
 from wtr.gui.billable_pane import BillableReviewPane
 from wtr.gui.departments import DepartmentsPane
@@ -42,6 +42,7 @@ from wtr.gui.state import AppState
 from wtr.gui.worker import PortalWorker, RunRequest
 from wtr.report.excel_writer import WorkbookLocked
 from wtr.store.config import load as load_config
+from wtr.store.config import suite_portal_url
 from wtr.store.roster import RosterFileUnreadable
 
 WINDOW_TITLE = "Contoso — Weekly Time Ledger"
@@ -121,11 +122,14 @@ def selectable_week_range(today: date) -> tuple[date, date]:
 
 class MainWindow(QMainWindow):
     def __init__(self, parent: QWidget | None = None, *, fetcher=None,
-                 ticket_fetcher=None) -> None:
+                 ticket_fetcher=None, embedded: bool = False) -> None:
         """`fetcher` is a seam, mirroring `wtr.cli.run(fetcher=...)`.
 
         Without it the Run path could only be exercised against the live portal,
         so the one flow the whole window exists for went untested.
+
+        `embedded=True` is the suite tab: the logo/title/version header is
+        hidden because the suite's own header and About carry them.
         """
         super().__init__(parent)
         self._fetcher = fetcher
@@ -135,7 +139,6 @@ class MainWindow(QMainWindow):
         # a fresh `attempt == 1` is exactly what starts a new one.
         self._signin_round = 0
         self.setWindowTitle(WINDOW_TITLE)
-        self.setStyleSheet(palette.stylesheet())
 
         self._result = None
         self._table_tabs: dict[str, QWidget] = {}
@@ -155,6 +158,8 @@ class MainWindow(QMainWindow):
                                   settings=AppState._load_settings())
 
         self._build_ui()
+        if embedded:
+            self.header.hide()
         self.set_week(resolve_monday(None, date.today()))
         self._restore_last_run()
         if self._roster_error:
@@ -193,6 +198,7 @@ class MainWindow(QMainWindow):
         titles.addWidget(self.subtitle)
 
         header = QWidget()
+        self.header = header
         header.setObjectName("header")
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(14, 8, 14, 8)
@@ -757,7 +763,10 @@ class MainWindow(QMainWindow):
         """
         return RunRequest(
             monday=self.selected_monday(), today=date.today(),
-            settings={**self._config, **self.state.settings_fields()},
+            # portal_url re-read so a change in the suite's Settings tab applies
+            # to the next run without a restart.
+            settings={**self._config, **self.state.settings_fields(),
+                      "portal_url": suite_portal_url()},
             roster=list(self.state.roster),
             selected=set(self.state.selected),
             output_root=Path(self._config.get("output_root") or Path.cwd()))

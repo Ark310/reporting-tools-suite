@@ -29,10 +29,18 @@ class PortalBrowser:
     def open(self) -> "PortalBrowser":
         self._pw = sync_playwright().start()
         try:
-            self._browser = self._pw.chromium.launch(
-                headless=self.headless, channel="chrome",
-                slow_mo=self.slow_mo_ms,
-                args=[] if self.headless else ["--start-maximized"])
+            # Bundled Chromium first (suite spec 11.8); installed Chrome only
+            # when the bundled browser is missing.
+            try:
+                self._browser = self._pw.chromium.launch(
+                    headless=self.headless,
+                    slow_mo=self.slow_mo_ms,
+                    args=[] if self.headless else ["--start-maximized"])
+            except Exception:
+                self._browser = self._pw.chromium.launch(
+                    headless=self.headless, channel="chrome",
+                    slow_mo=self.slow_mo_ms,
+                    args=[] if self.headless else ["--start-maximized"])
             # accept_downloads is required: the ledger adapter captures an
             # Export CSV download on this context. TLS verification is NOT
             # disabled — we submit real credentials over this connection.

@@ -438,8 +438,9 @@ def test_the_parser_accepts_repeated_to_flags():
 
 class _FakeBrowserCtx:
     def __init__(self, *args, **kwargs):
-        self.base = "https://example.test"
+        self.base = "https://portal.contoso.example"
         self.timeout_ms = 30_000
+        self.context = object()
 
     def __enter__(self):
         return self
@@ -454,18 +455,18 @@ def _stub_portal(monkeypatch, seen):
     import wtr.portal.holidays as holidays_mod
     import wtr.portal.ledger as ledger_mod
     import wtr.portal.leaves as leaves_mod
-    import wtr.portal.login as login_mod
     import wtr.portal.roster as roster_mod
     import wtr.portal.tickets as tickets_mod
-    import wtr.store.creds as creds_mod
+    import reporting_suite.auth.hooks as hooks_mod
 
     monkeypatch.setattr(browser_mod, "PortalBrowser", _FakeBrowserCtx)
-    monkeypatch.setattr(creds_mod, "load_password", lambda user: "s3cret")
 
-    def fake_login(browser, username, password, code_provider=None):
-        seen.append(code_provider)
+    # Sign-in is the suite's shared session now (was wtr.portal.login.login with
+    # wtr.store.creds.load_password); the broker owns the two-factor prompt.
+    def fake_attach(context, base):
+        seen.append(base)
 
-    monkeypatch.setattr(login_mod, "login", fake_login)
+    monkeypatch.setattr(hooks_mod, "attach_support", fake_attach)
     monkeypatch.setattr(ledger_mod, "fetch_ledger",
                         lambda b, m, d, t: ([], [], []))
     monkeypatch.setattr(leaves_mod, "fetch_leaves", lambda b: ([], []))
@@ -485,7 +486,7 @@ def test_the_ledger_fetcher_hands_the_portal_a_way_to_ask_for_a_code(monkeypatch
 
     _default_fetcher({"username": "portal.admin", "portal_url": "https://example.test"},
                      date(2026, 8, 31), date(2026, 9, 9), code_provider=provider)
-    assert seen == [provider]
+    assert seen == ["https://portal.contoso.example"]
 
 
 def test_the_tickets_fetcher_hands_the_portal_a_way_to_ask_for_a_code(monkeypatch):
@@ -498,19 +499,6 @@ def test_the_tickets_fetcher_hands_the_portal_a_way_to_ask_for_a_code(monkeypatc
     _default_ticket_fetcher({"username": "portal.admin",
                              "portal_url": "https://example.test"},
                             code_provider=provider)
-    assert seen == [provider]
+    assert seen == ["https://portal.contoso.example"]
 
 
-def test_an_unattended_run_passes_no_provider_and_so_fails_loudly(monkeypatch):
-    """The weekly --headless-email task. Nothing can answer a prompt there, so
-    the fetcher must hand the portal None and let login() say what to do rather
-    than hang waiting for a dialog nobody will ever see."""
-    from datetime import date
-
-    from wtr.cli import _default_fetcher
-
-    seen = []
-    _stub_portal(monkeypatch, seen)
-    _default_fetcher({"username": "portal.admin", "portal_url": "https://example.test"},
-                     date(2026, 8, 31), date(2026, 9, 9))
-    assert seen == [None]

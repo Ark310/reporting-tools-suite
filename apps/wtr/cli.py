@@ -90,21 +90,15 @@ def _default_fetcher(settings: dict, monday: date, today: date,
     from wtr.portal.holidays import fetch_holidays
     from wtr.portal.ledger import fetch_ledger
     from wtr.portal.leaves import fetch_leaves
-    from wtr.portal.login import login
     from wtr.portal.roster import fetch_users
-    from wtr.store.creds import load_password
-
-    username = settings.get("username")
-    if not username:
-        raise SystemExit(
-            "No username configured. Set it in ~/.contoso/wtr_settings.json.")
+    from reporting_suite.auth.hooks import attach_support
+    from reporting_suite.settings.url_policy import check
 
     deviations = []
     with tempfile.TemporaryDirectory() as tmp:
         with PortalBrowser(settings["portal_url"],
                            headless=settings.get("headless", True)) as browser:
-            login(browser, username, load_password(username),
-                  code_provider=code_provider)
+            attach_support(browser.context, check("support", browser.base))
             rows, ledger_devs, records = fetch_ledger(
                 browser, monday, Path(tmp), today)
             leaves, leave_devs = fetch_leaves(browser)
@@ -129,18 +123,14 @@ def _default_ticket_fetcher(settings: dict, *, code_provider=None):
     which is the thing this separation exists to prevent.
     """
     from wtr.portal.browser import PortalBrowser
-    from wtr.portal.login import login
     from wtr.portal.tickets import fetch_ticket_facts
-    from wtr.store.creds import load_password
+    from reporting_suite.auth.hooks import attach_support
+    from reporting_suite.settings.url_policy import check
 
-    username = settings.get("username")
-    if not username:
-        return {}, []
     with tempfile.TemporaryDirectory() as tmp:
         with PortalBrowser(settings["portal_url"],
                            headless=settings.get("headless", True)) as browser:
-            login(browser, username, load_password(username),
-                  code_provider=code_provider)
+            attach_support(browser.context, check("support", browser.base))
             return fetch_ticket_facts(browser, Path(tmp))
 
 

@@ -133,6 +133,9 @@ def _never_touch_the_real_home(tmp_path, monkeypatch):
     rather than rely on `Path.home()`.
     """
     monkeypatch.setattr(Path, "home", staticmethod(lambda: tmp_path))
+    # Suite: wtr.store.config.load() also reads the suite's settings.json
+    # (the Support portal URL), so APPDATA is isolated the same way.
+    monkeypatch.setenv("APPDATA", str(tmp_path))
 
 
 @pytest.fixture(scope="session", autouse=True)
