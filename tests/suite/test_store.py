@@ -1,3 +1,4 @@
+import pytest
 from reporting_suite.settings import store
 
 def test_defaults_and_secret_stripping(tmp_path, monkeypatch):
@@ -15,3 +16,12 @@ def test_corrupt_file_is_reported_not_wiped(tmp_path, monkeypatch):
     d = store.load()
     assert d["_load_error"]
     assert (p.parent / "settings.json.corrupt").exists()
+
+@pytest.mark.parametrize("body", ["[]", '"x"', "42"])
+def test_non_object_json_is_set_aside(tmp_path, monkeypatch, body):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    p = store.settings_path(); p.parent.mkdir(parents=True); p.write_text(body, "utf-8")
+    d = store.load()
+    assert d["_load_error"]
+    assert (p.parent / "settings.json.corrupt").exists()
+    assert not p.exists()

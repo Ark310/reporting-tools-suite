@@ -22,7 +22,10 @@ def load() -> dict:
     out = json.loads(json.dumps(DEFAULTS))
     if p.exists():
         try:
-            out.update(_strip(json.loads(p.read_text("utf-8"))))
+            data = json.loads(p.read_text("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("not a JSON object")
+            out.update(_strip(data))
         except (ValueError, OSError) as e:
             p.replace(p.with_name("settings.json.corrupt"))
             out["_load_error"] = f"Settings file was unreadable and was set aside ({e.__class__.__name__})."
