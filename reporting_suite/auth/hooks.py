@@ -78,3 +78,26 @@ def run_shutdown() -> None:
     if _broker:
         try: _broker.clear()
         except Exception: pass
+
+# --- close vetoes (ruling R17) ----------------------------------------------------
+# An app whose original refused to close mid-run registers the same refusal here;
+# the suite window asks before it closes.
+_close_vetoes: list[Callable[[], "str | None"]] = []
+
+def installed() -> bool:
+    return _broker is not None
+
+def on_close_request(fn: Callable[[], "str | None"]) -> None:
+    """fn returns None when closing is fine, or the message saying why not."""
+    _close_vetoes.append(fn)
+
+def close_blockers() -> list[str]:
+    out = []
+    for fn in list(_close_vetoes):
+        try:
+            msg = fn()
+        except Exception:          # a broken check must not trap the user in the app
+            msg = None
+        if msg:
+            out.append(str(msg))
+    return out

@@ -53,6 +53,11 @@ def mount(window, settings_tab) -> QWidget:
             inner.refresh_creds_status()
     window.tabs.currentChanged.connect(on_suite_tab)
 
+    # Standalone, the window refused to close mid-run; the suite keeps that rule.
+    from reporting_suite.auth import hooks
+    from incident_scraper.gui.main_window import RUN_IN_PROGRESS
+    hooks.on_close_request(lambda: RUN_IN_PROGRESS if inner._thread is not None else None)
+
     window.set_app_widget(TAB, tabs)
     settings_tab.add_app_section(TAB, _settings_widget())
     tabs.run_page, tabs.settings_page = inner, page

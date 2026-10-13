@@ -1,6 +1,6 @@
 """The suite's main window: header, tab widget, footer."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget, QVBoxLayout, QWidget
 
 from reporting_suite.shell.footer import Footer
 from reporting_suite.shell.header import Header
@@ -59,3 +59,15 @@ class SuiteWindow(QMainWindow):
 
     def show_settings(self):
         self.tabs.setCurrentIndex(self.tabs.count() - 1)
+
+    def closeEvent(self, event):
+        # An app with a run in progress (Incident Reports) refuses, as its own
+        # window did: quitting mid-scrape aborts the worker thread and orphans
+        # the headless browser.
+        from reporting_suite.auth import hooks
+        blockers = hooks.close_blockers()
+        if blockers:
+            QMessageBox.information(self, "Run in progress", "\n\n".join(blockers))
+            event.ignore()
+            return
+        super().closeEvent(event)

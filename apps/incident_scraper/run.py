@@ -45,7 +45,14 @@ class _LiveOps:
             # The suite's shared Support-portal session (Settings tab), two-factor
             # code included. The broker runs on its own thread, so this loop and
             # the GUI thread are never blocked while a code is asked for.
-            await hooks.attach_support_async(self._br.context, self.base)
+            try:
+                await hooks.attach_support_async(self._br.context, self.base)
+            except RuntimeError:
+                if not hooks.installed():
+                    # Standalone app.py / run.py: there is no suite session to share.
+                    raise RuntimeError(
+                        "Run this from the Contoso Reporting Tools Suite.") from None
+                raise
 
     async def discover(self):
         from .discovery import discover_all

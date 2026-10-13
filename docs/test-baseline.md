@@ -169,7 +169,8 @@ Retargeted, reason "settings dialog split; credential fields moved to the suite 
 Retargeted, reason "default output folder under Documents (spec §11.6)":
 
 - `test_appconfig.py::test_defaults_when_missing`: `output_dir == "output"` becomes "ends with
-  Contoso Reports/Incident Reports"; a configured value (including `"output"`) still wins (new tests)
+  Contoso Reports/Incident Reports"; an absolute configured value still wins, and a relative one (the old
+  `"output"`) falls back to the Documents default with a one-line live-log notice (ruling R19, new tests)
 
 Adjusted, reason "mount_apps also mounts the Incident tab":
 

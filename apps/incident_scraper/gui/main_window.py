@@ -39,6 +39,9 @@ _STATUS = {"idle": ("Idle", "#6b7480"), "running": ("Running", "#8a5a12"),
            "done": ("Done", "#1f7a4d"), "failed": ("Failed", "#a32222")}
 _ZERO_COUNTS = "new 0 · updated 0 · unchanged 0 · failed 0"
 _NO_CREDS = "No portal credentials found - open Settings to enter them."
+# Shown when closing mid-run; the suite's close veto reuses it (ruling R17).
+RUN_IN_PROGRESS = ("A scrape/report run is still in progress. Please wait for it to "
+                   "finish before closing.")
 _NO_CREDS_EMBEDDED = ('No portal credentials found - open '
                       '<a href="settings">Settings</a> to enter them.')
 # Both hints live up here because the swap between them has to go BOTH ways:
@@ -150,6 +153,15 @@ class MainWindow(QMainWindow):
         self.refresh_scope_options()
         self.refresh_last_report()
         self._set_status("idle")
+
+        legacy = self.cfg.get("_legacy_output_dir")
+        if legacy:
+            # appconfig set a relative folder aside (ruling R19); say so once.
+            where = ("Weights & settings → Output folder" if embedded
+                     else "Settings → Output folder")
+            self._append(f'Reports now go to {self.output_dir()}. The earlier folder setting '
+                         f'"{legacy}" was relative and has not been moved; to keep using an '
+                         f'old report store, choose it under {where}.')
 
         if self.cfg.get("open_last_on_startup"):
             target = self._last.get("html")
@@ -554,10 +566,7 @@ class MainWindow(QMainWindow):
         # blocking asyncio.run(scrape) and tearing down now would abort the process
         # ("QThread destroyed while running") and orphan the headless Chromium.
         if self._thread is not None:
-            QMessageBox.information(
-                self, "Run in progress",
-                "A scrape/report run is still in progress. Please wait for it to "
-                "finish before closing.")
+            QMessageBox.information(self, "Run in progress", RUN_IN_PROGRESS)
             event.ignore()
             return
         try:

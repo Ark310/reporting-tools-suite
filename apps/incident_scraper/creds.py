@@ -11,6 +11,8 @@ from __future__ import annotations
 
 DEFAULT_BASE = "https://portal.contoso.example"
 _MISSING = "No portal username found; configure credentials first."
+# The original's text, verbatim (ruling R18); it names no keyring service.
+_NO_PASSWORD = "No portal password in keyring for this username."
 
 
 def load_credentials(settings_path: str | None = None) -> tuple[str, str, str]:
@@ -20,7 +22,9 @@ def load_credentials(settings_path: str | None = None) -> tuple[str, str, str]:
     cfg = store.load()
     base = (cfg.get("support_url") or DEFAULT_BASE).rstrip("/")
     username = cfg.get("support_username") or ""
-    password = secrets.load_password("support", username) if username else ""
-    if not username or not password:
+    if not username:
         raise RuntimeError(_MISSING)
+    password = secrets.load_password("support", username)
+    if not password:
+        raise RuntimeError(_NO_PASSWORD)
     return base, username, password

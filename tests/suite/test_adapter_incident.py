@@ -119,6 +119,7 @@ async def test_a_failed_sign_in_still_closes_the_browser(monkeypatch, tmp_path):
     async def attach(ctx, base):
         raise RuntimeError("net::ERR_CERT_AUTHORITY_INVALID at https://portal.contoso.example/")
     monkeypatch.setattr("reporting_suite.auth.hooks.attach_support_async", attach)
+    monkeypatch.setattr("reporting_suite.auth.hooks._broker", object())     # inside the suite
     with pytest.raises(RuntimeError, match="ERR_CERT"):
         await run.scrape(tmp_path, "2026-10-13",
                          creds_loader=lambda: ("https://portal.contoso.example", "u", "p"))
@@ -226,14 +227,14 @@ def test_load_credentials_uses_the_suite_portal_url(memory_vault, tmp_appdata):
     assert load_credentials() == ("https://portal.contoso.example", "u", "p")
 
 
-@pytest.mark.parametrize("user,pw", [("", ""), ("u", "")])
-def test_missing_credentials_fail_with_the_same_message(memory_vault, tmp_appdata, user, pw):
-    from reporting_suite.settings import store, secrets
+@pytest.mark.parametrize("user,message", [
+    ("", r"^No portal username found; configure credentials first\.$"),
+    ("u", r"^No portal password in keyring for this username\.$")])   # R18: original texts
+def test_missing_credentials_fail_with_the_original_messages(memory_vault, tmp_appdata, user, message):
+    from reporting_suite.settings import store
     d = store.load(); d["support_username"] = user; store.save(d)
-    if pw:
-        secrets.save_password("support", user, pw)
     from incident_scraper.creds import load_credentials
-    with pytest.raises(RuntimeError, match=r"^No portal username found; configure credentials first\.$"):
+    with pytest.raises(RuntimeError, match=message):
         load_credentials()
 
 
@@ -255,13 +256,53 @@ def test_output_dir_defaults_to_documents(cfg_file):
     assert out.is_absolute()
 
 
-def test_a_configured_output_dir_still_wins(cfg_file):
+def test_a_relative_output_dir_falls_back_to_documents(cfg_file):
+    """R19: the old relative "output" resolved against the exe's working folder; in
+    the suite that is not where the store was, so it is treated as unset (and
+    flagged for the live log). Nothing is moved, and the file keeps its value."""
     from incident_scraper import appconfig
     cfg_file.parent.mkdir(parents=True)
-    cfg_file.write_text(json.dumps({"output_dir": "output"}), encoding="utf-8")
-    assert appconfig.load()["output_dir"] == "output"
+    cfg_file.write_text(json.dumps({"output_dir": "output", "workers": 3}), encoding="utf-8")
+    cfg = appconfig.load()
+    assert cfg["output_dir"] == appconfig.default_output_dir()
+    assert cfg["_legacy_output_dir"] == "output"
+    appconfig.save(cfg)
+    on_disk = json.loads(cfg_file.read_text(encoding="utf-8"))
+    assert on_disk["output_dir"] == "output"
+    assert "_legacy_output_dir" not in on_disk
+
+
+def test_an_absolute_output_dir_still_wins(cfg_file):
+    from incident_scraper import appconfig
     appconfig.save({"output_dir": r"C:\reports"})
-    assert appconfig.load()["output_dir"] == r"C:\reports"
+    cfg = appconfig.load()
+    assert cfg["output_dir"] == r"C:\reports" and "_legacy_output_dir" not in cfg
+
+
+def test_the_run_page_says_where_reports_now_go(qapp, cfg_file, monkeypatch):
+    import incident_scraper.gui.main_window as mw
+    from incident_scraper import appconfig
+    monkeypatch.setattr(mw, "_load_credentials_safe", lambda: ("b", "u", "p"))
+    cfg_file.parent.mkdir(parents=True)
+    cfg_file.write_text(json.dumps({"output_dir": "output"}), encoding="utf-8")
+    inner = mw.MainWindow(embedded=True)
+    log = inner.log.toPlainText()
+    assert len(log.splitlines()) == 1
+    assert appconfig.default_output_dir() in log and '"output"' in log
+    assert "Weights & settings" in log and "Output folder" in log
+    quiet = mw.MainWindow(cfg=_full_cfg(output_dir=str(cfg_file.parent)), embedded=True)
+    assert quiet.log.toPlainText() == ""
+
+
+async def test_scraping_outside_the_suite_fails_cleanly(monkeypatch):
+    from incident_scraper import run
+    from reporting_suite.auth import hooks
+    made = []
+    _fake_browser(monkeypatch, made)
+    monkeypatch.setattr(hooks, "_broker", None)
+    ops = run._LiveOps("https://portal.contoso.example", "u", "p", 4)
+    with pytest.raises(RuntimeError, match=r"^Run this from the Contoso Reporting Tools Suite\.$"):
+        await ops._ensure()
 
 
 def test_saving_does_not_pin_the_documents_default(cfg_file):
@@ -449,3 +490,79 @@ def test_mount_apps_keeps_tab_order(monkeypatch):
     m.mount_apps(W())
     assert "incident" in seen
     assert seen.index("rmx") < seen.index("wtr")
+
+
+# --- R17: the suite refuses to close while a run is in progress -------------------
+
+_RUN_MSG = ("A scrape/report run is still in progress. Please wait for it to "
+            "finish before closing.")
+
+
+@pytest.fixture
+def clean_vetoes(monkeypatch):
+    from reporting_suite.auth import hooks
+    monkeypatch.setattr(hooks, "_close_vetoes", [])
+    return hooks
+
+
+def _close(w, monkeypatch):
+    from PySide6.QtGui import QCloseEvent
+    import reporting_suite.shell.main_window as smw
+    told = []
+    monkeypatch.setattr(smw.QMessageBox, "information", lambda *a, **k: told.append(a[1:3]))
+    ev = QCloseEvent()
+    w.closeEvent(ev)
+    return ev.isAccepted(), told
+
+
+def test_a_veto_blocks_close_and_says_why(qapp, clean_vetoes, monkeypatch):
+    from reporting_suite.shell.main_window import SuiteWindow
+    clean_vetoes.on_close_request(lambda: "busy one")
+    clean_vetoes.on_close_request(lambda: None)
+    clean_vetoes.on_close_request(lambda: "busy two")
+    assert clean_vetoes.close_blockers() == ["busy one", "busy two"]
+    accepted, told = _close(SuiteWindow(), monkeypatch)
+    assert accepted is False
+    assert told and "busy one" in told[0][1] and "busy two" in told[0][1]
+
+
+def test_no_blockers_closes(qapp, clean_vetoes, monkeypatch):
+    from reporting_suite.shell.main_window import SuiteWindow
+    clean_vetoes.on_close_request(lambda: None)
+    accepted, told = _close(SuiteWindow(), monkeypatch)
+    assert accepted is True and told == []
+
+
+def test_a_failing_veto_does_not_trap_the_user(qapp, clean_vetoes, monkeypatch):
+    from reporting_suite.shell.main_window import SuiteWindow
+    clean_vetoes.on_close_request(lambda: 1 / 0)
+    accepted, _ = _close(SuiteWindow(), monkeypatch)
+    assert accepted is True
+
+
+def test_incident_veto_only_while_a_run_is_in_progress(qapp, tmp_appdata, memory_vault,
+                                                       clean_vetoes, monkeypatch):
+    w, settings, tabs = _mount(qapp, monkeypatch, tmp_appdata)
+    inner = tabs.widget(0)
+    assert clean_vetoes.close_blockers() == []
+    inner._thread = object()
+    try:
+        assert clean_vetoes.close_blockers() == [_RUN_MSG]
+        accepted, told = _close(w, monkeypatch)
+        assert accepted is False and told[0] == ("Run in progress", _RUN_MSG)
+    finally:
+        inner._thread = None
+    assert clean_vetoes.close_blockers() == []
+
+
+def test_other_apps_register_no_close_veto(qapp, tmp_appdata, memory_vault, clean_vetoes):
+    """None of the other originals refused to close mid-run: WTR's closeEvent only
+    saves roster edits, rmx has no closeEvent, and the Report Downloader's only
+    WM_DELETE_WINDOW handler is on its roster dialog."""
+    from reporting_suite.shell.main_window import SuiteWindow
+    from reporting_suite.settings.settings_tab import SettingsTab
+    from reporting_suite.adapters import downloader, rmx, wtr
+    w = SuiteWindow()
+    for ad in (rmx, wtr, downloader):
+        ad.mount(w, SettingsTab())
+    assert clean_vetoes._close_vetoes == []

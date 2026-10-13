@@ -2,8 +2,11 @@
 
 In the Contoso Reporting Suite an unset `output_dir` resolves on load to
 Documents/Contoso Reports/Incident Reports (spec 11.6) and that default is never
-written back; a folder the user has set (including the old relative "output")
-still wins. `portal_url` and `username` are no longer used (the suite's Settings
+written back. A relative folder (the old default "output") counts as unset: it
+resolved against the exe's working folder, which in the suite is not where the
+store was. load() then sets `_legacy_output_dir` so the Run & report tab can say
+so once (ruling R19); nothing is moved and the file keeps its value. An absolute
+folder the user has set still wins. `portal_url` and `username` are no longer used (the suite's Settings
 tab holds sign-in) but are left in the file as they were."""
 from __future__ import annotations
 import json
@@ -53,19 +56,26 @@ def _load_stored(p: Path) -> dict:
         pass
     return cfg
 
+def _unset(value) -> bool:
+    return not value or not Path(str(value)).is_absolute()
+
 def load(path=None) -> dict:
     cfg = _load_stored(Path(path) if path else config_path())
-    if not cfg.get("output_dir"):
+    stored = cfg.get("output_dir")
+    if _unset(stored):
+        if stored:
+            cfg["_legacy_output_dir"] = stored
         cfg["output_dir"] = default_output_dir()
     return cfg
 
 def save(cfg, path=None) -> Path:
     p = Path(path) if path else config_path()
-    merged = {**_DEFAULTS, **cfg}
-    # The resolved Documents default is not pinned into the file.
-    if merged.get("output_dir") == default_output_dir() and \
-            not _load_stored(p).get("output_dir"):
-        merged["output_dir"] = None
+    merged = {k: v for k, v in {**_DEFAULTS, **cfg}.items() if not k.startswith("_")}
+    # The resolved Documents default is not pinned into the file; a relative value
+    # that load() set aside stays as it was.
+    stored = _load_stored(p).get("output_dir")
+    if merged.get("output_dir") == default_output_dir() and _unset(stored):
+        merged["output_dir"] = stored
     p.parent.mkdir(parents=True, exist_ok=True)
     clean = {k: v for k, v in merged.items() if k not in _SECRET_KEYS}
     p.write_text(json.dumps(clean, indent=2, ensure_ascii=False), encoding="utf-8")
