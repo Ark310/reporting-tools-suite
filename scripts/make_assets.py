@@ -13,8 +13,9 @@ for old in OUT.glob("frag_*.png"):
     old.unlink()
 
 logo = Image.open(SRC).convert("RGBA")
-W = 420
-logo = logo.resize((W, round(logo.height * W / logo.width)), Image.LANCZOS)
+SCALE = 2                      # fragments are 2x; manifest stays in logical px
+W = 420 * SCALE
+logo = logo.resize((W, 2 * round(logo.height * W / logo.width / 2)), Image.LANCZOS)
 R, C = 3, 4
 fw, fh = logo.width // C, logo.height // R
 man = []
@@ -28,9 +29,9 @@ for r in range(R):
             continue
         name = f"frag_{r}_{c}.png"
         piece.save(OUT / name)
-        man.append({"file": name, "x": box[0], "y": box[1]})
+        man.append({"file": name, "x": box[0] // SCALE, "y": box[1] // SCALE})
 (OUT / "manifest.json").write_text(
-    json.dumps({"w": logo.width, "h": logo.height, "frags": man}, indent=1))
+    json.dumps({"w": logo.width // SCALE, "h": logo.height // SCALE, "scale": SCALE, "frags": man}, indent=1))
 
 # Icon: the logo mark (left part of the wordmark) on a rounded brand square.
 src = Image.open(SRC).convert("RGBA")

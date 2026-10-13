@@ -29,3 +29,33 @@ def test_manifest_skips_empty_fragments_and_icon_sizes():
         for f in man["frags"])
     sizes = set(Image.open(assets / "suite.ico").info["sizes"])
     assert {(s, s) for s in (16, 24, 32, 48, 64, 128, 256)} <= sizes
+
+
+def test_close_fires_on_finished_once_and_start_is_idempotent(qapp):
+    from reporting_suite.shell.splash import AnimatedSplash
+    s = AnimatedSplash()
+    done = []
+    s.start(lambda: done.append(1))
+    s.start(lambda: done.append(2))
+    s.close()
+    s.close()
+    assert done == [1]
+
+
+def test_finish_callback_runs_before_window_closes(qapp):
+    from PySide6.QtWidgets import QApplication, QWidget
+    from reporting_suite.shell.splash import AnimatedSplash
+    prev = QApplication.quitOnLastWindowClosed()
+    QApplication.setQuitOnLastWindowClosed(True)
+    emitted = []
+    qapp.lastWindowClosed.connect(lambda: emitted.append(1))
+    dummy = QWidget()
+    try:
+        s = AnimatedSplash()
+        s.start(dummy.show)
+        s.close()
+        assert dummy.isVisible() and emitted == []
+    finally:
+        dummy.hide()
+        QApplication.setQuitOnLastWindowClosed(prev)
+        qapp.lastWindowClosed.disconnect()

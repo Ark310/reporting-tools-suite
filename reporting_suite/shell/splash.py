@@ -4,7 +4,7 @@ import random
 from pathlib import Path
 from typing import Callable, Optional
 
-from PySide6.QtCore import (QEasingCurve, QParallelAnimationGroup, QPauseAnimation,
+from PySide6.QtCore import (QAbstractAnimation, QEasingCurve, QParallelAnimationGroup, QPauseAnimation,
                             QPoint, QPropertyAnimation, QSequentialAnimationGroup, Qt)
 from PySide6.QtGui import QColor, QGuiApplication, QPixmap
 from PySide6.QtWidgets import (QFrame, QGraphicsDropShadowEffect,
@@ -39,6 +39,7 @@ class AnimatedSplash(QWidget):
         self._on_finished: Optional[Callable[[], None]] = None
         self._anim: Optional[QSequentialAnimationGroup] = None
         self._fired = False
+        self._started = False
 
         card = QFrame(self)
         card.setObjectName("splashCard")
@@ -63,8 +64,9 @@ class AnimatedSplash(QWidget):
         for f in man["frags"]:
             lab = QLabel(card)
             pm = QPixmap(str(SPLASH_DIR / f["file"]))
+            pm.setDevicePixelRatio(man.get("scale", 1))
             lab.setPixmap(pm)
-            lab.resize(pm.size())
+            lab.resize(pm.deviceIndependentSize().toSize())
             home = QPoint(self._lx + f["x"], self._ly + f["y"])
             start = home + QPoint(rng.randint(-260, 260), rng.randint(-180, 180))
             lab.move(start)
@@ -142,10 +144,12 @@ class AnimatedSplash(QWidget):
         total.addAnimation(banner)
         total.addAnimation(QPauseAnimation(HOLD_MS))
         total.addAnimation(out)
-        total.finished.connect(self._finish)
+        total.stateChanged.connect(self._on_state)
         return total
 
     def start(self, on_finished: Callable[[], None]) -> None:
+        if self._started:
+            return
         self._on_finished = on_finished
         if not tamper.check_or_quit(self):
             return                      # tamper module shows the notice and exits
@@ -154,15 +158,30 @@ class AnimatedSplash(QWidget):
             g = scr.availableGeometry()
             self.move(g.center().x() - self.width() // 2,
                       g.center().y() - self.height() // 2)
+        self._started = True
         self.setWindowOpacity(1.0)
         self.show()
         self._anim = self._build()
         self._anim.start()
 
+    def _on_state(self, new, old) -> None:
+        if new == QAbstractAnimation.Stopped:
+            self._finish()
+
+    def closeEvent(self, event) -> None:
+        if self._started and not self._fired:
+            if self._anim is not None:
+                self._anim.blockSignals(True)
+                self._anim.stop()
+            self._finish()
+        super().closeEvent(event)
+
     def _finish(self) -> None:
-        if self._fired:
+        """Run on_finished exactly once (never on the tamper path), then close."""
+        if self._fired or not self._started:
             return
         self._fired = True
-        self.close()
+        # Callback first: closing the only window would otherwise quit the app.
         if self._on_finished:
             self._on_finished()
+        self.close()

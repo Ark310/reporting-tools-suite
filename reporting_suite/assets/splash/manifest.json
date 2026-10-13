@@ -1,6 +1,7 @@
 {
  "w": 420,
  "h": 99,
+ "scale": 2,
  "frags": [
   {
    "file": "frag_0_0.png",
