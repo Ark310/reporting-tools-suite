@@ -12,6 +12,8 @@ class SessionBroker:
         self._states: dict[str, dict] = {}
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
+        self._done: dict[str, int] = {}
+        self._failure: dict[str, tuple[int, BaseException]] = {}
         self.on_change: list[Callable[[str, bool], None]] = []
 
     def _lock(self, portal):
@@ -30,10 +32,22 @@ class SessionBroker:
         self._states[portal] = state; self._notify(portal, True)
 
     def get_state(self, portal):
+        ticket = self._done.get(portal, 0)  # attempts finished before we began waiting
         with self._lock(portal):
             if portal in self._states:
                 return self._states[portal]
-            state = self._sign_in[portal]()
+            failed = self._failure.get(portal)
+            if failed and failed[0] > ticket:
+                raise failed[1]  # an attempt we waited on failed: share it, don't re-prompt
+            try:
+                state = self._sign_in[portal]()
+            except BaseException as e:
+                n = self._done.get(portal, 0) + 1
+                self._done[portal] = n
+                self._failure[portal] = (n, e)
+                raise
+            self._done[portal] = self._done.get(portal, 0) + 1
+            self._failure.pop(portal, None)
             self._states[portal] = state
         self._notify(portal, True)
         return state
@@ -47,5 +61,5 @@ class SessionBroker:
         self._notify(portal, False)
 
     def clear(self):
-        for p in list(self._states):
-            self.invalidate(p, self._states[p])
+        for p, st in list(self._states.items()):
+            self.invalidate(p, st)

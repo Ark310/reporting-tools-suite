@@ -59,3 +59,25 @@ def test_nothing_written_to_disk(tmp_path, monkeypatch):
     b = SessionBroker({"support": lambda: {"cookies": [{"name": "s", "value": "v"}], "origins": []}})
     b.get_state("support")
     assert list(tmp_path.rglob("*")) == []
+
+def test_failed_signin_shared_with_waiters():
+    calls = []
+    def cancel():
+        calls.append(1); time.sleep(0.3); raise SignInCancelled()
+    b = SessionBroker({"support": cancel})
+    errs = []
+    def run():
+        try: b.get_state("support")
+        except SignInCancelled as e: errs.append(e)
+    ts = [threading.Thread(target=run) for _ in range(5)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    assert len(calls) == 1 and len(errs) == 5
+
+def test_fresh_call_after_failure_signs_in_again():
+    calls = []
+    def cancel(): calls.append(1); raise SignInCancelled()
+    b = SessionBroker({"support": cancel})
+    for _ in range(2):
+        with pytest.raises(SignInCancelled):
+            b.get_state("support")
+    assert len(calls) == 2

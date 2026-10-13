@@ -24,8 +24,10 @@ def _on_signin_page(url: str) -> bool:
     return "/login" in url or "/2fa/verify" in url
 
 def attach_support(context, base: str) -> None:
-    for _ in range(2):
+    for attempt in range(2):
         state = _b().get_state("support")
+        if attempt:
+            context.clear_cookies()
         st.apply_sync(context, state)
         page = context.new_page()
         try:
@@ -42,8 +44,10 @@ def attach_support(context, base: str) -> None:
 
 async def attach_support_async(context, base: str) -> None:
     import asyncio
-    for _ in range(2):
+    for attempt in range(2):
         state = await asyncio.to_thread(_b().get_state, "support")
+        if attempt:
+            await context.clear_cookies()
         await st.apply_async(context, state)
         page = await context.new_page()
         try:
@@ -71,4 +75,6 @@ def run_shutdown() -> None:
     while _shutdown:
         try: _shutdown.pop()()
         except Exception: pass
-    if _broker: _broker.clear()
+    if _broker:
+        try: _broker.clear()
+        except Exception: pass
