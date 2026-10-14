@@ -1,6 +1,14 @@
 """The built exe folder must not carry data files from the original projects.
 
-Skipped until a build exists (Task 17 produces dist/)."""
+Skipped until a build exists (Task 17 produces dist/).
+
+Rule:
+* NAMES match a file or folder at any depth (case-insensitive).
+* TOP_LEVEL_DIRS (`live`, `recon`) match only a folder sitting directly under the
+  bundle root, under the app folder one level down (dist/<App>/), or directly under
+  `_internal` (PyInstaller's data folder): where a project-derived data folder would land. A third-party package may have
+  its own nested folder with one of these names, so those are left alone.
+"""
 from __future__ import annotations
 
 import fnmatch
@@ -10,32 +18,60 @@ import pytest
 
 DIST = Path(__file__).resolve().parents[2] / "dist"
 
-FORBIDDEN = ("*.csv", "portal_users.json", "contoso_users.json", "*holidays_all*.json",
-             "Sample Output", "Raw Data", "recon", "live", "cmd.json", "*.sql", ".env",
-             "client_key.json")
+NAMES = ("*.csv", "portal_users.json", "contoso_users.json", "*holidays_all*.json",
+         "Sample Output", "Raw Data", "cmd.json", "*.sql", ".env", ".env.*",
+         "client_key.json")
+TOP_LEVEL_DIRS = ("live", "recon")
+
+
+def _top_level_data_dir(root: Path, p: Path) -> bool:
+    """`live`/`recon` directly under the bundle root, under an app folder one level
+    down (dist/<App>/live), or directly under any `_internal`. Third-party packages
+    sit inside _internal/<pkg>/, so their nested folders never match."""
+    if p.name.lower() not in TOP_LEVEL_DIRS or not p.is_dir():
+        return False
+    parent = p.parent.relative_to(root).parts
+    return len(parent) <= 1 or parent[-1].lower() == "_internal"
 
 
 def offending(root: Path) -> list[str]:
-    """Every file or folder under `root` whose name matches a forbidden pattern."""
+    """Every file or folder under `root` that the rule above forbids."""
     hits = []
     for p in root.rglob("*"):
-        if any(fnmatch.fnmatch(p.name.lower(), pat.lower()) for pat in FORBIDDEN):
-            hits.append(str(p.relative_to(root)))
+        name = p.name.lower()
+        if any(fnmatch.fnmatch(name, pat.lower()) for pat in NAMES) \
+                or _top_level_data_dir(root, p):
+            hits.append(p.relative_to(root).as_posix())
     return sorted(hits)
 
 
-def test_guard_catches_forbidden_names(tmp_path):
-    for rel in ("ok/app.exe", "_internal/x/portal_users.json", "Raw Data/a.txt",
-                "data/holidays_all_2026.json", "q/report.sql", "keys/client_key.json",
-                "x/.env", "y/live/cmd.json", "z/out.csv"):
-        f = tmp_path / rel
+def _make(root: Path, *rels: str) -> None:
+    for rel in rels:
+        f = root / rel
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("x")
+
+
+def test_guard_catches_forbidden_names(tmp_path):
+    _make(tmp_path, "ok/app.exe", "_internal/x/portal_users.json", "Raw Data/a.txt",
+          "data/holidays_all_2026.json", "q/report.sql", "keys/client_key.json",
+          "x/.env", "x/.env.local", "_internal/live/cmd.json", "z/out.csv",
+          "_internal/Sample Output/r.xlsx", "recon/r.json", "_internal/recon/r.json",
+          "App/live/cmd.json", "App/_internal/recon/r.json")
     hits = offending(tmp_path)
-    assert "ok" not in hits and str(Path("ok/app.exe")) not in hits
-    for name in ("portal_users.json", "Raw Data", "holidays_all_2026.json", "report.sql",
-                 "client_key.json", ".env", "live", "cmd.json", "out.csv"):
-        assert any(Path(h).name == name for h in hits), name
+    assert not any(h.startswith("ok") for h in hits)
+    for rel in ("_internal/x/portal_users.json", "Raw Data", "data/holidays_all_2026.json",
+                "q/report.sql", "keys/client_key.json", "x/.env", "x/.env.local",
+                "_internal/live", "_internal/live/cmd.json", "z/out.csv",
+                "_internal/Sample Output", "recon", "_internal/recon", "App/live",
+                "App/_internal/recon"):
+        assert rel in hits, rel
+
+
+def test_guard_ignores_nested_third_party_live_and_recon(tmp_path):
+    _make(tmp_path, "_internal/somepkg/live/__init__.py", "_internal/otherpkg/recon/x.py",
+          "_internal/somepkg/environment.py", "App/_internal/pkg/sub/live/m.py")
+    assert offending(tmp_path) == []
 
 
 @pytest.mark.skipif(not DIST.is_dir(), reason="dist/ not built yet")

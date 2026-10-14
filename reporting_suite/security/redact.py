@@ -33,11 +33,33 @@ def forms(secret: str) -> list[str]:
         quote_plus(secret, safe=""),
         html.escape(secret, quote=True),
         html.escape(secret, quote=False),
+        # Other common spellings of an escaped apostrophe.
+        html.escape(secret, quote=True).replace("&#x27;", "&#39;"),
+        html.escape(secret, quote=True).replace("&#x27;", "&apos;"),
         json.dumps(secret)[1:-1],
         json.dumps(secret, ensure_ascii=False)[1:-1],
     }
     found.discard("")
     return sorted(found, key=len, reverse=True)
+
+
+_PCT = re.compile(r"%([0-9A-Fa-f]{2})")
+
+
+def _hexdigit(c: str) -> str:
+    return f"[{c.upper()}{c.lower()}]" if c.isalpha() else c
+
+
+def _pattern(form: str) -> str:
+    """Regex for one form. Percent escapes match in either hex case (%2F and %2f);
+    every other character matches exactly."""
+    out, pos = [], 0
+    for m in _PCT.finditer(form):
+        out.append(re.escape(form[pos:m.start()]))
+        out.append("%" + "".join(_hexdigit(c) for c in m.group(1)))
+        pos = m.end()
+    out.append(re.escape(form[pos:]))
+    return "".join(out)
 
 
 def redact(text: str, secret: str) -> str:
@@ -46,7 +68,7 @@ def redact(text: str, secret: str) -> str:
         return text
     if len(secret) < MIN_LEN:
         return MASK if text == secret else text
-    pattern = "|".join(re.escape(f) for f in forms(secret))
+    pattern = "|".join(_pattern(f) for f in forms(secret))
     return re.sub(pattern, MASK, text)
 
 

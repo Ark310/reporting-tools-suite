@@ -31,6 +31,19 @@ def test_every_form_is_masked(secret):
     assert out.count("***") >= len(set(forms))
 
 
+def test_lowercase_percent_hex_is_masked():
+    s = "p@ss/w"
+    out = redact("a=p%40ss%2fw b=P%40ss%2Fw c=p%40ss%2Fw", s)
+    assert "p%40ss%2fw" not in out and "p%40ss%2Fw" not in out
+    assert "P%40ss%2Fw" in out                  # literal letters still match exactly
+
+
+def test_apostrophe_html_variants_are_masked():
+    s = "it's-pw1"
+    out = redact("x=it&#39;s-pw1 y=it&apos;s-pw1 z=it&#x27;s-pw1", s)
+    assert "s-pw1" not in out and out.count("***") == 3
+
+
 def test_short_secret_only_masked_as_whole_text():
     assert redact("abc", "abc") == "***"
     assert redact("the abc of it", "abc") == "the abc of it"

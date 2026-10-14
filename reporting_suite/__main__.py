@@ -229,6 +229,8 @@ def main() -> int:
     except Exception:
         pass
     app = QApplication.instance() or QApplication(sys.argv)
+    from reporting_suite.shell import gc_guard
+    gc_guard.install(app)                   # cyclic GC only on the GUI thread
     app.setApplicationName(PRODUCT_NAME)
     icon = Path(__file__).resolve().parent / "assets" / "suite.ico"
     if icon.exists():
