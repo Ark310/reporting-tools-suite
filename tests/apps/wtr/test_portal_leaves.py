@@ -22,7 +22,22 @@ def test_parse_portal_date_reads_the_m_d_yyyy_format():
 
 def test_parse_portal_date_rejects_junk():
     with pytest.raises(ValueError):
-        parse_portal_date("2026-07-24")
+        parse_portal_date("not-a-date")
+    with pytest.raises(ValueError):
+        parse_portal_date("24.07.2026")
+
+
+def test_parse_portal_date_reads_iso_dates():
+    assert parse_portal_date("2026-10-09") == date(2026, 10, 9)
+    assert parse_portal_date(" 2026-10-09 ") == date(2026, 10, 9)
+
+
+def test_parse_portal_date_reads_iso_timestamps():
+    assert parse_portal_date("2026-10-09T00:00:00") == date(2026, 10, 9)
+
+
+def test_parse_portal_date_us_format_unchanged_alongside_iso():
+    assert parse_portal_date("10/9/2026") == date(2026, 10, 9)
 
 
 def test_all_three_leave_types_parse():
@@ -89,3 +104,18 @@ def test_columns_are_read_by_name_so_a_reordered_table_still_parses():
     assert record.leave_type == "Half Day"
     assert record.from_date == date(2026, 7, 20)
     assert record.to_date == date(2026, 7, 21)
+
+
+def test_mixed_iso_and_us_rows_parse_with_no_deviations():
+    rows = [
+        ["901", "Leave", "2026-10-09", "2026-10-09", "brennan.morgan", ""],
+        ["900", "Sick", "10/6/2026", "10/7/2026", "quinlan", ""],
+        ["899", "Half Day", "2026-10-05", "10/5/2026", "oakes", ""],
+    ]
+    records, devs = parse_leave_rows(rows, HEADERS)
+    assert devs == []
+    assert [(r.user, r.from_date, r.to_date) for r in records] == [
+        ("brennan.morgan", date(2026, 10, 9), date(2026, 10, 9)),
+        ("quinlan", date(2026, 10, 6), date(2026, 10, 7)),
+        ("oakes", date(2026, 10, 5), date(2026, 10, 5)),
+    ]

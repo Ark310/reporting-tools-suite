@@ -20,9 +20,25 @@ from wtr.portal.table import read_all_rows
 LEAVES_PATH = "/timeledger/user-holidays"
 
 
+_PORTAL_DATE_FORMATS = ("%m/%d/%Y", "%Y-%m-%d", "%Y-%m-%dT%H:%M:%S")
+
+
 def parse_portal_date(text: str) -> date:
-    """Parse the portal's M/D/YYYY. Raises ValueError on anything else."""
-    return datetime.strptime(str(text).strip(), "%m/%d/%Y").date()
+    """Parse a portal date: M/D/YYYY, or ISO YYYY-MM-DD (optionally with time).
+
+    Raises ValueError on anything else; the message is the one for the
+    primary M/D/YYYY format, as before.
+    """
+    value = str(text).strip()
+    try:
+        return datetime.strptime(value, _PORTAL_DATE_FORMATS[0]).date()
+    except ValueError as first_error:
+        for fmt in _PORTAL_DATE_FORMATS[1:]:
+            try:
+                return datetime.strptime(value, fmt).date()
+            except ValueError:
+                continue
+        raise first_error
 
 
 def parse_leave_rows(rows: Sequence[Sequence[str]], headers: Sequence[str]
