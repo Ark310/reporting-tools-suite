@@ -116,7 +116,7 @@ def test_the_icon_carries_every_size_windows_asks_for():
     assert {(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)} <= sizes
 
 
-@__import__("pytest").mark.skip(reason="reads project-root scripts/make_downloader_icon.py; re-enabled in Task 17")
+@__import__("pytest").mark.skip(reason="reads project-root scripts/make_downloader_icon.py; kept skipped in Task 17: the dev script is not part of the suite (docs/test-baseline.md)")
 def test_the_icon_generator_colours_track_the_palette():
     """Palette values live only in palette.py — the generator must derive its
     drawing colours from BRAND/BRAND_DEEP rather than duplicating hex

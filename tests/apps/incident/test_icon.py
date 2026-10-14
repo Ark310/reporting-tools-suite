@@ -1,12 +1,12 @@
-import subprocess, sys
 from pathlib import Path
 from PIL import Image
 
-ICON = Path("incident_scraper/assets/incident_icon.ico")
+# Retargeted in Task 17: the generator script (_make_incident_icon.py) stayed in
+# the original project, so this checks the committed icon the suite bundles.
+ICON = Path(__file__).resolve().parents[3] / "apps" / "incident_scraper" / "assets" / "incident_icon.ico"
 
-@__import__("pytest").mark.skip(reason="runs project-root _make_incident_icon.py; re-enabled in Task 17")
+
 def test_icon_generated_and_valid():
-    subprocess.run([sys.executable, "_make_incident_icon.py"], check=True)
     assert ICON.exists() and ICON.stat().st_size > 0
     with Image.open(ICON) as im:
         assert im.format == "ICO"

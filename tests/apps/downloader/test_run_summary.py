@@ -29,8 +29,7 @@ from report_downloader.events import LogEvent, SummaryEvent, drain
 from report_downloader.reports import MOMENTUM, TOTAL_EFFORT
 from report_downloader.worker import JobSpec, run_job
 
-import pytest as _pytest_skip; _pytest_skip.skip("imports tests.test_worker (old project layout); re-enabled in Task 17", allow_module_level=True)
-from tests.test_worker import FakeAutomation
+from tests.apps.downloader.test_worker import FakeAutomation
 
 
 def _spec(tmp_path: Path, clients, reports) -> JobSpec:

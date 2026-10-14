@@ -1,4 +1,8 @@
-"""The build spec must ship one Chromium, not every browser on the machine."""
+"""The build spec must ship one Chromium, not every browser on the machine.
+
+Retargeted in Task 17 from the old project-root build.spec to build/suite.spec
+(the suite's single exe), which reuses the same browsers.json-driven selection.
+"""
 from __future__ import annotations
 
 import importlib.util
@@ -8,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-SPEC = Path(__file__).resolve().parent.parent / "build.spec"
+ROOT = Path(__file__).resolve().parents[3]
+SPEC = ROOT / "build" / "suite.spec"
 
 
 def code_lines() -> str:
@@ -24,7 +29,6 @@ def code_lines() -> str:
     )
 
 
-@__import__("pytest").mark.skip(reason="reads project-root build.spec; re-enabled in Task 17")
 def test_the_spec_resolves_revisions_from_playwrights_own_manifest():
     """Hardcoding '1148' means a Playwright upgrade silently ships a Chromium
     its driver refuses to drive."""
@@ -33,7 +37,6 @@ def test_the_spec_resolves_revisions_from_playwrights_own_manifest():
     assert not re.search(r"-1\d{3}\b", source), "a browser revision is hardcoded"
 
 
-@__import__("pytest").mark.skip(reason="reads project-root build.spec; re-enabled in Task 17")
 def test_the_spec_never_bundles_firefox_webkit_or_ffmpeg():
     """browser.py calls .chromium.launch() and nothing else."""
     source = code_lines().lower()
@@ -41,11 +44,16 @@ def test_the_spec_never_bundles_firefox_webkit_or_ffmpeg():
         assert unwanted not in source, unwanted
 
 
-@__import__("pytest").mark.skip(reason="reads project-root build.spec; re-enabled in Task 17")
 def test_the_spec_bundles_the_assets_folder_and_sets_the_icon():
-    source = SPEC.read_text(encoding="utf-8")
-    assert '("assets", "assets")' in source
-    assert "report_downloader.ico" in source
+    """The suite exe carries the suite icon and the version resource; every app's
+    assets folder is bundled (checked by executing the spec, below)."""
+    source = code_lines()
+    assert "suite.ico" in source
+    assert "version_info.txt" in source
+    assert "console=False" in source and "upx=False" in source
+    for folder in ('"incident_scraper" / "assets"', '"report_downloader" / "_assets"',
+                   '"rmx" / "_assets"', '"wtr" / "_assets"'):
+        assert folder in source, folder
 
 
 def test_playwright_still_names_the_revisions_the_spec_expects():
@@ -106,13 +114,15 @@ def _exec_spec(namespace: dict | None = None) -> dict:
         "Analysis": _FakeAnalysis,
         "PYZ": lambda *args, **kwargs: None,
         "EXE": lambda *args, **kwargs: None,
+        "COLLECT": lambda *args, **kwargs: None,
+        "SPECPATH": str(SPEC.parent),
+        "SUITE_SPEC_SKIP_COLLECT": True,
         **(namespace or {}),
     }
     exec(SPEC.read_text(encoding="utf-8"), namespace)
     return namespace
 
 
-@__import__("pytest").mark.skip(reason="reads project-root build.spec; re-enabled in Task 17")
 def test_the_spec_resolves_browser_datas_with_correct_directory_names(tmp_path, monkeypatch):
     """Executes the spec's actual resolution logic, rather than asserting on
     its source text. A swapped hyphen/underscore or a wrong dict key would
@@ -156,8 +166,34 @@ def test_the_spec_resolves_browser_datas_with_correct_directory_names(tmp_path, 
     for source, _target in browser_datas:
         assert Path(source).is_dir(), source
 
+    # The suite's own data: reporting_suite/assets, every app's assets merged into
+    # assets/ (the apps resolve _MEIPASS/assets when frozen) and the security report.
+    datas = namespace["a"].datas
+    pairs = {(Path(src).name, dest) for src, dest in datas}
+    assert ("assets", "reporting_suite/assets") in pairs
+    assert ("SECURITY-REPORT.md", "docs") in pairs
+    for name in ("incident_icon.ico", "report_downloader.ico", "matrix_icon.ico",
+                 "clock_icon.ico", "Contoso-logo.png", "contoso_logo.png"):
+        assert (name, "assets") in pairs, name
+    # Nothing but the asset files and browsers: no CSVs, rosters or scratch data.
+    assert not any(Path(src).suffix.lower() in (".csv", ".sql") for src, _ in datas)
 
-@__import__("pytest").mark.skip(reason="reads project-root build.spec; re-enabled in Task 17")
+
+def test_the_spec_filters_unused_qt_modules_but_keeps_the_ones_used():
+    namespace = _exec_spec()
+    unused = namespace["qt_unused"]
+    for dropped in ("PySide6/Qt6WebEngineCore.dll", "PySide6/QtQml.pyd", "PySide6/Qt6Quick.dll",
+                    "PySide6/qml/QtQuick/x.dll", "PySide6/plugins/multimedia/a.dll",
+                    "PySide6/avcodec-61.dll", "PySide6/designer.exe", "PySide6/Qt63DQuick.dll"):
+        assert unused(dropped), dropped
+    for kept in ("PySide6/Qt6Core.dll", "PySide6/Qt6Gui.dll", "PySide6/Qt6Widgets.dll",
+                 "PySide6/QtWidgets.pyd", "PySide6/plugins/platforms/qwindows.dll",
+                 "PySide6/plugins/imageformats/qico.dll", "PySide6/Qt6PrintSupport.dll",
+                 "PySide6/Qt6Pdf.dll", "PySide6/Qt6Svg.dll",
+                 "ms-playwright/chromium-1/chrome-win/chrome.exe"):
+        assert not unused(kept), kept
+
+
 def test_the_spec_still_raises_when_a_wanted_browser_directory_is_missing(tmp_path, monkeypatch):
     """The behaviour the fake tree above must not paper over: a build.spec
     run against a machine missing a browser directory (winldd here) has to

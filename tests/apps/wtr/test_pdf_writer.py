@@ -128,7 +128,6 @@ print(f"fonts={{fonts}} embedded={{embedded}}")
 """
 
 
-@__import__("pytest").mark.skip(reason="subprocess uses old project root for sys.path; re-enabled in Task 17")
 def test_the_pdf_embeds_real_fonts_on_the_default_platform(tmp_path):
     """A PDF with no fonts opens fine and contains no words -- the worst break.
 
@@ -137,7 +136,7 @@ def test_the_pdf_embeds_real_fonts_on_the_default_platform(tmp_path):
     of _ensure_qt_app() set offscreen as a default, which would have shipped a
     completely textless PDF from the CLI and passed every in-process test.
     """
-    root = str(Path(__file__).parent.parent)
+    root = str(Path(__file__).resolve().parents[3] / "apps")
     code = _FONT_PROBE.format(root=root, tests=str(Path(__file__).parent))
     env = {k: v for k, v in __import__("os").environ.items()
            if k != "QT_QPA_PLATFORM"}
@@ -282,7 +281,6 @@ print("CLEAN_HAS_GLOSSARY=%s" % ("How to read this report" in chr(10).join(pages
 """
 
 
-@__import__("pytest").mark.skip(reason="subprocess uses old project root for sys.path; re-enabled in Task 17")
 def test_the_grid_and_appendix_read_correctly_on_the_real_platform(tmp_path):
     """One subprocess, every layout claim, checked against the PDF's real text.
 
@@ -296,7 +294,7 @@ def test_the_grid_and_appendix_read_correctly_on_the_real_platform(tmp_path):
     the font test above exists for. Asserting on extracted text without unsetting the
     platform would pass while the PDF said nothing.
     """
-    root = str(Path(__file__).parent.parent)
+    root = str(Path(__file__).resolve().parents[3] / "apps")
     code = _LAYOUT_PROBE.format(root=root, tests=str(Path(__file__).parent),
                                 out=str(tmp_path))
     env = {k: v for k, v in __import__("os").environ.items()

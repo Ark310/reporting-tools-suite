@@ -23,7 +23,7 @@ from __future__ import annotations
 from rmx.portal import forms
 from rmx.portal.forms import (Control, TextBox, Verdict, choose_control,
                               choose_textarea, may_save, verdict_from)
-import pytest as _pytest_skip; _pytest_skip.skip("needs rmx scripts/ package (not in suite); re-enabled in Task 17", allow_module_level=True)
+import pytest as _pytest_skip; _pytest_skip.skip("needs rmx scripts/ package (not in suite); kept skipped in Task 17: the dev script is not part of the suite (docs/test-baseline.md)", allow_module_level=True)
 from scripts import update_report
 from scripts.update_report import (SAVE_LABEL, VALIDATE_LABEL,
                                    save_blocked_because, save_outcome)

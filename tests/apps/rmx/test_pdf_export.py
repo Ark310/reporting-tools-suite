@@ -113,7 +113,13 @@ class TestHowManyPages:
 
 
 class TestTheRealFile:
-    @__import__("pytest").mark.skip(reason="passes alone on the default Qt platform; in one session the incident/wtr conftests force offscreen process-wide (no PDF fonts) and the QGuiApplication is a singleton; re-enabled in Task 17 via a subprocess or per-app run")
+    # Passes on the default Qt platform only. In one session with the incident/wtr
+    # tests their conftests force offscreen process-wide (no PDF fonts) and the
+    # QGuiApplication is a singleton, so this runs only in the per-app rmx run of
+    # scripts/run_tests.py, which sets SUITE_RMX_REAL_PDF=1.
+    @__import__("pytest").mark.skipif(
+        __import__("os").environ.get("SUITE_RMX_REAL_PDF") != "1",
+        reason="needs the default Qt platform; run by scripts/run_tests.py (per-app rmx run)")
     def test_it_writes_a_letter_landscape_pdf_with_every_name(self, tmp_path):
         from PySide6.QtGui import QGuiApplication
         app = QGuiApplication.instance() or QGuiApplication([])

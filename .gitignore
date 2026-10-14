@@ -2,7 +2,12 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-build/out/
+# build/: only the spec, version resource and build script are tracked;
+# PyInstaller's work dir (build/out) and scratch scripts stay local.
+build/*
+!build/suite.spec
+!build/version_info.txt
+!build/build.bat
 dist/
 *.spec.bak
 # PII / runtime data — never commit

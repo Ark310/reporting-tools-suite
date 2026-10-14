@@ -2012,7 +2012,6 @@ def test_the_prompt_names_the_step_so_the_second_code_is_not_a_surprise():
     assert "tickets report" in two_factor_prompt(1, "", "Tickets report").lower()
 
 
-@__import__("pytest").mark.skip(reason="imports tests.test_portal_login (old project test package path); re-enabled in Task 17")
 def test_a_code_travels_from_the_box_through_the_worker_into_the_portal(
     qapp, monkeypatch, tmp_path,
 ):
@@ -2025,7 +2024,7 @@ def test_a_code_travels_from_the_box_through_the_worker_into_the_portal(
     """
     from datetime import date
 
-    from tests.test_portal_login import _FakeLoginBrowser, _FakeTwoFactorPage
+    from tests.apps.wtr.test_portal_login import _FakeLoginBrowser, _FakeTwoFactorPage
     from wtr.portal.login import login
 
     page = _FakeTwoFactorPage(accepts="654321")

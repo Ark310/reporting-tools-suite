@@ -179,3 +179,65 @@ Adjusted, reason "mount_apps also mounts the Incident tab":
 
 Unchanged: `portal/tradedesk_login.py` and the `live` tests that use it (skipped offline) are kept; the module
 is no longer used by the app's run path.
+
+### Task 17: packaging, and the per-app test runner (ruling R7)
+
+Run the whole suite with:
+
+    .venv/Scripts/python scripts/run_tests.py [extra pytest args]
+
+It runs `tests/apps/incident`, `tests/apps/rmx`, `tests/apps/wtr`, `tests/apps/downloader`, `tests/suite`
+and `tests/golden` each in its own pytest process, prints one summary line per group and exits non-zero
+if any group fails. Separate processes are needed because the incident and wtr conftests force
+`QT_QPA_PLATFORM=offscreen` process-wide and the QGuiApplication is a singleton. The rmx run sets
+`SUITE_RMX_REAL_PDF=1`, which un-skips `rmx/test_pdf_export.py::TestTheRealFile` (it needs the default
+Qt platform for PDF fonts). A plain `pytest tests` still works and skips that one test.
+
+Result at Task 17 (`scripts/run_tests.py`):
+
+- incident: 204 passed, 4 deselected
+- rmx: 413 passed, 26 skipped (22 data-dependent originals plus 4 kept Task 1 script skips; see below). `TestTheRealFile` runs here
+- wtr: 728 passed, 4 skipped, 2 deselected
+- downloader: 296 passed, 1 skipped
+- suite: 259 passed (includes `test_bundle_contents.py::test_built_bundle_has_no_project_data`
+  against the real `dist/` when it exists)
+- golden: 22 passed
+
+Re-enabled (Task 1 skips marked "re-enabled in Task 17"):
+
+- `downloader/test_build_spec.py` (5 tests): retargeted from the old project-root `build.spec` to
+  `build/suite.spec`. The spec is exec'd with a fake `Analysis`/`PYZ`/`EXE`/`COLLECT`, `SPECPATH` and
+  `SUITE_SPEC_SKIP_COLLECT=True` (skips the slow `collect_all` scan). `bundles_the_assets_folder_and_sets_the_icon`
+  now asserts `suite.ico`, `version_info.txt`, `console=False`, `upx=False` and the four app asset folders;
+  `resolves_browser_datas_with_correct_directory_names` also asserts the suite data entries. New:
+  `test_the_spec_filters_unused_qt_modules_but_keeps_the_ones_used`.
+- `downloader/test_run_summary.py` (module): imports `tests.apps.downloader.test_worker` instead of `tests.test_worker`.
+- `incident/test_icon.py::test_icon_generated_and_valid`: the generator `_make_incident_icon.py` stayed in
+  the original project, so it now validates the committed `apps/incident_scraper/assets/incident_icon.ico`
+  (the file the suite bundles) without regenerating it.
+- `rmx/test_pdf_export.py::TestTheRealFile::test_it_writes_a_letter_landscape_pdf_with_every_name`:
+  `skipif(SUITE_RMX_REAL_PDF != "1")`; runs in the per-app rmx run of `scripts/run_tests.py`.
+- `wtr/test_core_purity.py` (2 tests): `CORE` is `apps/wtr/core`.
+- `wtr/test_model.py::test_the_version_is_read_from_one_place`: reads `apps/wtr/gui/...`.
+- `wtr/test_pdf_writer.py` (2 tests): the subprocess puts `apps/` on `sys.path`.
+- `wtr/test_gui_widgets.py::test_a_code_travels_from_the_box_through_the_worker_into_the_portal`:
+  imports `tests.apps.wtr.test_portal_login`.
+
+Kept skipped, with reason (each needs a developer script that stayed in its original project and is not
+part of the suite; porting those scripts is out of scope):
+
+- `downloader/test_branding.py::test_the_icon_generator_colours_track_the_palette`: needs
+  `scripts/make_downloader_icon.py`. The committed icon is still checked by
+  `test_the_icon_carries_every_size_windows_asks_for`.
+- `rmx/test_control_lookup.py`, `rmx/test_session_survival.py`, `rmx/test_preflight.py::TestTheRealPortalCode::test_the_update_script_asks_for_nothing_that_is_missing`:
+  need rmx `scripts/update_report.py`.
+- `rmx/test_export_checks.py`: needs rmx `scripts/verify_pushed_report.py`.
+- `wtr/test_audit_roster.py`, `wtr/test_backfill_holidays.py`, `wtr/test_fetch_departments.py`,
+  `wtr/test_replay_harness.py`: need the matching wtr `scripts/*.py`.
+
+The other rmx skips (`test_ledger.py`, `test_portal_parity.py`, `test_source_matching.py`) are the original
+project's own data-dependent skips: they need real portal exports under `Raw Data/`, which is never copied
+into the suite (PII).
+
+New tests in Task 17: `tests/suite/test_theme.py::test_qss_urls_are_quoted_for_an_install_path_with_spaces_and_parens`
+(ruling R14) and `tests/suite/test_frozen_paths.py` (bundled Chromium path, frozen asset lookups).

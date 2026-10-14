@@ -8,11 +8,28 @@ has no sign-in yet).
 from __future__ import annotations
 
 import logging
+import os
 import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Signal, Slot
+
+def configure_playwright_path() -> None:
+    """When frozen, point Playwright at the Chromium bundled under _internal/.
+
+    Must run before anything imports playwright. A no-op from source, where
+    Playwright uses its default %LOCALAPPDATA%/ms-playwright; an explicit
+    PLAYWRIGHT_BROWSERS_PATH set by the user is left alone.
+    """
+    if getattr(sys, "frozen", False):
+        bundled = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "ms-playwright"
+        if bundled.is_dir():
+            os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(bundled))
+
+
+configure_playwright_path()
+
+from PySide6.QtCore import QObject, Signal, Slot  # noqa: E402  (after the browser path)
 
 
 def _root() -> Path:
@@ -158,6 +175,9 @@ def _route(window, load_error: str) -> None:
     if load_error or not (has_credentials("support") or has_credentials("reports")):
         window.show_settings()
         window.settings.show_welcome(load_error)
+        _log.info("startup: opened on Settings with the welcome banner")
+    else:
+        _log.info("startup: opened on Home")
 
 
 def build_window(show_splash: bool = True):

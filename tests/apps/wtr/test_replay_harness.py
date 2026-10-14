@@ -9,7 +9,7 @@ from openpyxl import Workbook, load_workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import pytest as _pytest_skip; _pytest_skip.skip("needs wtr scripts/ package (not in suite); re-enabled in Task 17", allow_module_level=True)
+import pytest as _pytest_skip; _pytest_skip.skip("needs wtr scripts/ package (not in suite); kept skipped in Task 17: the dev script is not part of the suite (docs/test-baseline.md)", allow_module_level=True)
 from scripts.replay_samples import (
     SAMPLE_ROOT, SAMPLES, audit_department_formulas, audit_department_rollup, compare,
 )

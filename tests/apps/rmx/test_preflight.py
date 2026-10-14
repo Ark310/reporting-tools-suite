@@ -111,7 +111,7 @@ class TestTheRealPortalCode:
         assert isinstance(PortalBrowser().base, str)
         assert not hasattr(PortalBrowser, "url")
 
-    @__import__("pytest").mark.skip(reason="imports rmx scripts/update_report.py; re-enabled in Task 17")
+    @__import__("pytest").mark.skip(reason="imports rmx scripts/update_report.py; kept skipped in Task 17: the dev script is not part of the suite (docs/test-baseline.md)")
     def test_the_update_script_asks_for_nothing_that_is_missing(self):
         # Runs the real pre-flight against the real classes. A red result here
         # is the same fault the operator hit, caught in a test run that costs

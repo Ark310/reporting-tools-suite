@@ -10,9 +10,19 @@ PALETTE = {"brand": "#51639e", "brand_deep": "#3f4f82", "warm": "#de9b6f",
            "ok": "#3f8f5b"}
 
 
+def theme_assets_dir() -> Path:
+    """The bundled theme glyphs (under _MEIPASS/reporting_suite/assets/theme when frozen)."""
+    return Path(__file__).resolve().parents[1] / "assets" / "theme"
+
+
 def _asset_url(name: str) -> str:
-    """Path of a bundled theme glyph, QSS-safe (forward slashes)."""
-    return (Path(__file__).resolve().parents[1] / "assets" / "theme" / name).as_posix()
+    """A bundled theme glyph as a quoted QSS url argument, forward slashes.
+
+    Quoted (ruling R14): an install path such as C:/Program Files (x86)/... has
+    spaces and parentheses, and an unquoted url(...) ends at the first ')'.
+    """
+    path = (theme_assets_dir() / name).as_posix().replace('"', '\\"')
+    return f'"{path}"'
 
 
 def stylesheet() -> str:

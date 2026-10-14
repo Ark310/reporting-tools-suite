@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-CORE = Path(__file__).resolve().parent.parent / "wtr" / "core"
+CORE = Path(__file__).resolve().parents[3] / "apps" / "wtr" / "core"
 REPO_ROOT = CORE.parent.parent
 IO_METHODS = {
     "open", "read_text", "write_text", "read_bytes", "write_bytes", "listdir", "stat",
@@ -149,7 +149,6 @@ def _io_calls(path: Path) -> list[str]:
     return io_calls
 
 
-@__import__("pytest").mark.skip(reason="CORE path computed from old project layout; re-enabled in Task 17")
 def test_core_imports_only_stdlib_and_wtr_core():
     """wtr/core may import stdlib and wtr.core (itself) only — no third-party,
     and no escape to another wtr.* package, written as either an absolute or
@@ -206,7 +205,6 @@ def test_relative_imports_within_wtr_core_are_still_allowed():
     assert _is_allowed_module(_resolve_relative_module("wtr.core", 1, None))
 
 
-@__import__("pytest").mark.skip(reason="CORE path computed from old project layout; re-enabled in Task 17")
 def test_core_modules_contain_no_calls_to_the_known_io_method_list():
     """Verify core modules call none of the names in IO_METHODS (an AST scan of a
     fixed method-name list; it detects known offenders, it is not a formal proof
