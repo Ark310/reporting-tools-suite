@@ -270,3 +270,61 @@ async def test_tab_stuck_on_previous_incident_is_recycled():
     assert raw["fields"]["Portal ID"] == "P-2"
     assert stuck.closed and len(br.pages) == 2 and not br.pages[1].closed
     await ops.close()
+
+
+def _raw_full(portal_id, created, client, status="Closed"):
+    return {"title": "Portal", "faults": [],
+            "fields": {"Portal ID": portal_id, "Created Date": created,
+                       "Client Name": client},
+            "dropdowns": {"Incident Status": status},
+            "textareas": {"Description": f"{client} {created}"}}
+
+
+async def test_shared_portal_id_zero_stale_page_never_accepted():
+    """Many incidents share Portal ID "0". A stale page from incident 1 must
+    not be accepted for incident 2 just because the Portal ID matches."""
+    rows = [{"incident_id": "1", "portal_id": "0", "created_on": "07/01/2026",
+             "client": "Acme Corp"},
+            {"incident_id": "2", "portal_id": "0", "created_on": "07/02/2026",
+             "client": "Globex"}]
+    br = FakeBrowser({"1": _raw_full("0", "07/01/2026", "Acme Corp"),
+                      "2": _raw_full("0", "07/02/2026", "Globex")})
+    ops = _ops(br, rows, workers=1)
+    assert (await ops.detail("1"))["fields"]["Client Name"] == "Acme Corp"
+    br.stale_polls = 10_000                # incident 1 stays on screen
+    ops.detail_timeout_ms = 20
+    assert await ops.detail("2") == {}
+    br.stale_polls = 3                     # ...and once it clears, 2 is read
+    ops.detail_timeout_ms = 10_000
+    got = await ops.detail("2")
+    assert got["fields"]["Client Name"] == "Globex"
+    assert got["fields"]["Created Date"] == "07/02/2026"
+    await ops.close()
+
+
+async def test_same_portal_and_date_but_other_client_is_rejected():
+    rows = [{"incident_id": "5", "portal_id": "0", "created_on": "07/01/2026",
+             "client": "Globex"}]
+    br = FakeBrowser({"5": _raw_full("0", "07/01/2026", "Acme Corp")})
+    ops = _ops(br, rows)
+    assert await ops.detail("5") == {}
+    await ops.close()
+
+
+async def test_date_and_spacing_format_differences_still_match():
+    rows = [{"incident_id": "6", "portal_id": "0", "created_on": "07/01/2026",
+             "client": "Acme  Corp"}]
+    br = FakeBrowser({"6": _raw_full("0", "2026-07-01", " acme corp ")})
+    ops = _ops(br, rows)
+    got = await ops.detail("6")
+    assert got["fields"]["Created Date"] == "2026-07-01"
+    await ops.close()
+
+
+async def test_empty_row_values_skip_only_that_check():
+    rows = [{"incident_id": "8", "portal_id": "0", "created_on": "",
+             "client": "Acme"}]
+    br = FakeBrowser({"8": _raw_full("0", "07/09/2026", "Acme")})
+    ops = _ops(br, rows)
+    assert (await ops.detail("8"))["fields"]["Client Name"] == "Acme"
+    await ops.close()

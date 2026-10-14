@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .creds import load_credentials
 from .models import build_incident
-from .normalize import blank_if_placeholder
+from .normalize import blank_if_placeholder, parse_date
 from .state import IncidentStore
 
 log = logging.getLogger("incident_scraper")
@@ -48,6 +48,40 @@ def _norm_id(v) -> str:
     return " ".join(str(v or "").split()).casefold()
 
 
+def _date_key(v) -> str:
+    """A date compared leniently: ISO when either side parses (also from a
+    leading date in a date-time), else the normalised text."""
+    s = _norm_id(v)
+    if not s:
+        return ""
+    for cand in (s, s.split(" ")[0], s.split("t")[0]):
+        d = parse_date(cand)
+        if d:
+            return d
+    return s
+
+
+def _expected(row) -> dict:
+    """What the detail page must show to be THIS incident. Each check comes
+    from the discovery row and is skipped only when the row's value is empty
+    (many incidents share Portal ID "0", so it can't be the only check)."""
+    row = row or {}
+    exp = {"portal_id": _norm_id(blank_if_placeholder(row.get("portal_id"))),
+           "created": _date_key(blank_if_placeholder(row.get("created_on"))),
+           "client": _norm_id(blank_if_placeholder(row.get("client")))}
+    return {k: v for k, v in exp.items() if v}
+
+
+def _matches(raw: dict, exp: dict) -> bool:
+    f = raw.get("fields") or {}
+    d = raw.get("dropdowns") or {}
+    shown = {"portal_id": _norm_id(blank_if_placeholder(f.get("Portal ID"))),
+             "created": _date_key(blank_if_placeholder(f.get("Created Date"))),
+             "client": _norm_id(blank_if_placeholder(
+                 f.get("Client Name") or d.get("Client Name")))}
+    return all(shown[k] == v for k, v in exp.items())
+
+
 def _path_of(url: str) -> str:
     from urllib.parse import urlsplit
     return urlsplit(url or "").path.rstrip("/")
@@ -64,11 +98,12 @@ class _LiveOps:
     Details are opened by router navigation from a small pool (at most
     `workers`) of warm tabs that have loaded the list page; a tab is never sent
     to a detail address with goto(). Each detail is accepted only once the
-    page's Portal ID equals the one discovery listed for that incident."""
+    page's Portal ID, Created Date and Client Name all equal what discovery
+    listed for that incident (each checked when the list row has it)."""
     detail_timeout_ms = 10_000     # max wait for the right incident to render
     poll_ms = 250
     settle_ms = 500                # extra settle once the right incident shows
-    no_pid_settle_ms = 3_500       # fixed settle when the list row had no Portal ID
+    no_pid_settle_ms = 3_500       # fixed settle when the row had nothing to check
 
     def __init__(self, base, user, pw, workers):
         self.base, self.user, self.pw, self.workers = base, user, pw, workers
@@ -168,8 +203,7 @@ class _LiveOps:
         if not await self._back_to_list(pg):
             raise _BadTab()            # stuck on the old incident: recycle it
         await self._router_nav(pg, f"{_LIST_PATH}/{iid}")
-        want = _norm_id(blank_if_placeholder(
-            (self._rows.get(iid) or {}).get("portal_id")))
+        want = _expected(self._rows.get(iid))
         for _ in range(max(1, self.detail_timeout_ms // self.poll_ms)):
             await pg.wait_for_timeout(self.poll_ms)
             if self._signed_out(pg):
@@ -177,20 +211,20 @@ class _LiveOps:
             if not _path_of(pg.url).endswith(f"/{iid}"):
                 continue
             if not want:
-                # No Portal ID on the list row to check against: the address
+                # Nothing on the list row to check against: the address
                 # is right, so give the editor a fixed time to fill in.
                 await pg.wait_for_timeout(self.no_pid_settle_ms)
                 if self._signed_out(pg):
                     raise _BadTab()
                 return await extract_incident_fields(pg)
             raw = await extract_incident_fields(pg)
-            if _norm_id((raw.get("fields") or {}).get("Portal ID")) != want:
+            if not _matches(raw, want):
                 continue
             # Right incident. Let the rest of the form fill, then re-check it
             # is still the same incident before accepting the values.
             await pg.wait_for_timeout(self.settle_ms)
             again = await extract_incident_fields(pg)
-            if _norm_id((again.get("fields") or {}).get("Portal ID")) == want:
+            if _matches(again, want):
                 return again
             return {}
         return {}
