@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .creds import load_credentials
 from .models import build_incident
+from .normalize import blank_if_placeholder
 from .state import IncidentStore
 
 log = logging.getLogger("incident_scraper")
@@ -27,11 +28,55 @@ def _is_viable(rec: dict) -> bool:
                                     "resolution_immediate_actions"))
 
 
+_LIST_PATH = "/timeledger/incidents"
+
+# In-app (Angular router) navigation. The portal sends every direct load or full
+# reload of a detail address to /unauthorized, but the router renders it fine
+# from a tab that has loaded the list page. Clicks nothing on the page.
+_ROUTER_NAV_JS = r"""
+(path) => {
+  history.pushState({}, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate', {state: {}}));
+}
+"""
+
+# True once the incident editor component has been torn down (back on the list).
+_DETAIL_GONE_JS = "() => !document.querySelector('app-incident-edit')"
+
+
+def _norm_id(v) -> str:
+    return " ".join(str(v or "").split()).casefold()
+
+
+def _path_of(url: str) -> str:
+    from urllib.parse import urlsplit
+    return urlsplit(url or "").path.rstrip("/")
+
+
+class _BadTab(Exception):
+    """A tab is unusable: turned away to /unauthorized or /login, or stuck on
+    the previous incident. It is closed and replaced."""
+
+
 class _LiveOps:
-    """Real browser-backed discovery + detail extraction."""
+    """Real browser-backed discovery + detail extraction.
+
+    Details are opened by router navigation from a small pool (at most
+    `workers`) of warm tabs that have loaded the list page; a tab is never sent
+    to a detail address with goto(). Each detail is accepted only once the
+    page's Portal ID equals the one discovery listed for that incident."""
+    detail_timeout_ms = 10_000     # max wait for the right incident to render
+    poll_ms = 250
+    settle_ms = 500                # extra settle once the right incident shows
+    no_pid_settle_ms = 3_500       # fixed settle when the list row had no Portal ID
+
     def __init__(self, base, user, pw, workers):
         self.base, self.user, self.pw, self.workers = base, user, pw, workers
         self._br = None
+        self._rows: dict = {}
+        self._idle: list = []          # warm tabs on the list page, free to use
+        self._tabs: set = set()        # every open pooled tab (idle or busy)
+        self._slots: asyncio.Semaphore | None = None   # caps the pool at workers
 
     async def _ensure(self):
         if self._br is None:
@@ -59,23 +104,132 @@ class _LiveOps:
         await self._ensure()
         pg = await self._br.new_page()
         try:
-            return await discover_all(pg, self.base)
+            rows = await discover_all(pg, self.base)
         finally:
             await pg.close()
+        # Kept so detail() can check it rendered the incident it asked for.
+        self._rows = {r["incident_id"]: r for r in rows}
+        return rows
+
+    # ---- warm-tab pool -------------------------------------------------------
+    @staticmethod
+    def _signed_out(page) -> bool:
+        path = _path_of(page.url).lower()
+        return path.endswith("/unauthorized") or path.endswith("/login")
+
+    async def _open_tab(self):
+        """A new tab that has loaded the incident list (the only goto we use)."""
+        pg = await self._br.new_page()
+        self._tabs.add(pg)
+        try:
+            await pg.goto(f"{self.base.rstrip('/')}{_LIST_PATH}",
+                          wait_until="domcontentloaded")
+            try:
+                await pg.wait_for_selector("table tbody tr", timeout=15_000)
+            except Exception:
+                await pg.wait_for_timeout(1500)
+            if self._signed_out(pg):
+                raise _BadTab()
+        except BaseException:
+            await self._drop(pg)
+            raise
+        return pg
+
+    async def _drop(self, pg) -> None:
+        self._tabs.discard(pg)
+        try:
+            await pg.close()
+        except Exception:
+            pass
+
+    # ---- navigation ----------------------------------------------------------
+    async def _router_nav(self, pg, path: str) -> None:
+        await pg.evaluate(_ROUTER_NAV_JS, path)
+
+    async def _back_to_list(self, pg) -> bool:
+        """Leave the previous incident so its editor (and its values) is torn
+        down before the next one is opened. False if it would not go away."""
+        if (_path_of(pg.url).endswith(_LIST_PATH)
+                and await pg.evaluate(_DETAIL_GONE_JS)):
+            return True
+        await self._router_nav(pg, _LIST_PATH)
+        for _ in range(max(1, self.detail_timeout_ms // self.poll_ms)):
+            if self._signed_out(pg):
+                raise _BadTab()
+            if await pg.evaluate(_DETAIL_GONE_JS):
+                return True
+            await pg.wait_for_timeout(self.poll_ms)
+        return False
+
+    async def _read_detail(self, pg, iid: str) -> dict:
+        """Router-navigate to the incident and return its fields once the page
+        provably shows THIS incident; {} if it never does."""
+        from .parser import extract_incident_fields
+        if not await self._back_to_list(pg):
+            raise _BadTab()            # stuck on the old incident: recycle it
+        await self._router_nav(pg, f"{_LIST_PATH}/{iid}")
+        want = _norm_id(blank_if_placeholder(
+            (self._rows.get(iid) or {}).get("portal_id")))
+        for _ in range(max(1, self.detail_timeout_ms // self.poll_ms)):
+            await pg.wait_for_timeout(self.poll_ms)
+            if self._signed_out(pg):
+                raise _BadTab()
+            if not _path_of(pg.url).endswith(f"/{iid}"):
+                continue
+            if not want:
+                # No Portal ID on the list row to check against: the address
+                # is right, so give the editor a fixed time to fill in.
+                await pg.wait_for_timeout(self.no_pid_settle_ms)
+                if self._signed_out(pg):
+                    raise _BadTab()
+                return await extract_incident_fields(pg)
+            raw = await extract_incident_fields(pg)
+            if _norm_id((raw.get("fields") or {}).get("Portal ID")) != want:
+                continue
+            # Right incident. Let the rest of the form fill, then re-check it
+            # is still the same incident before accepting the values.
+            await pg.wait_for_timeout(self.settle_ms)
+            again = await extract_incident_fields(pg)
+            if _norm_id((again.get("fields") or {}).get("Portal ID")) == want:
+                return again
+            return {}
+        return {}
 
     async def detail(self, iid):
-        from .parser import extract_incident_fields
         await self._ensure()
-        pg = await self._br.new_page()
-        try:
-            await pg.goto(f"{self.base}/timeledger/incidents/{iid}",
-                          wait_until="domcontentloaded")
-            await pg.wait_for_timeout(3000)
-            return await extract_incident_fields(pg)
-        finally:
-            await pg.close()
+        iid = str(iid)
+        if self._slots is None:
+            self._slots = asyncio.Semaphore(max(1, self.workers))
+        # A slot is a tab: whoever holds one reuses an idle warm tab or opens
+        # one, so there are never more than `workers` tabs, and a dropped tab
+        # frees its slot (no caller is left waiting for a tab that is gone).
+        async with self._slots:
+            for attempt in (1, 2):
+                pg = None
+                try:
+                    pg = self._idle.pop() if self._idle else await self._open_tab()
+                    raw = await self._read_detail(pg, iid)
+                except _BadTab:
+                    # Session expired, tab turned away or stuck: recycle the
+                    # tab and retry this incident once in a fresh one.
+                    if pg is not None:
+                        await self._drop(pg)
+                    if attempt == 2:
+                        log.warning("#%s: portal turned the tab away twice", iid)
+                        return {}
+                    continue
+                except BaseException:
+                    if pg is not None:
+                        await self._drop(pg)
+                    raise
+                self._idle.append(pg)
+                return raw
+        return {}
 
     async def close(self):
+        for pg in list(self._tabs):
+            await self._drop(pg)
+        self._idle.clear()
         if self._br:
             await self._br.close()
 
