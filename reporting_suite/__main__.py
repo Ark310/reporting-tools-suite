@@ -234,27 +234,21 @@ def build_window(show_splash: bool = True):
 
 
 def main() -> int:
+    from reporting_suite.shell import app_icon
+    app_icon.set_app_user_model_id()        # before the QApplication exists
     ensure_apps_on_path()
     from reporting_suite.security import logs
     logs.install()                          # %LOCALAPPDATA%\...\logs, passwords masked
-    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
     from reporting_suite import PRODUCT_NAME
     from reporting_suite.auth import hooks
     from reporting_suite.shell import tamper, theme
 
-    try:
-        import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Contoso.ReportingToolsSuite")
-    except Exception:
-        pass
     app = QApplication.instance() or QApplication(sys.argv)
     from reporting_suite.shell import gc_guard
     gc_guard.install(app)                   # cyclic GC only on the GUI thread
     app.setApplicationName(PRODUCT_NAME)
-    icon = Path(__file__).resolve().parent / "assets" / "suite.ico"
-    if icon.exists():
-        app.setWindowIcon(QIcon(str(icon)))
+    app_icon.apply(app)
 
     if not tamper.check_or_quit():
         # Ruling R10: tamper.py queues the notice and calls QApplication.exit(3).
