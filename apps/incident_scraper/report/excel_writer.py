@@ -1,5 +1,6 @@
 """Branded multi-sheet .xlsx via openpyxl."""
 from __future__ import annotations
+import json
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
@@ -14,11 +15,20 @@ _NARRATIVE = (("description", "No description recorded"),
               ("initial_review_results", "No initial review recorded"),
               ("resolution_immediate_actions", "No resolution recorded"))
 
+_MAX_CELL = 32000
+
+def _cell(v):
+    """Scalars unchanged; list/dict/tuple become JSON text (openpyxl rejects them)."""
+    if isinstance(v, (list, dict, tuple)):
+        return json.dumps(v, ensure_ascii=False, default=str)[:_MAX_CELL]
+    return v
+
 def _sheet(wb, title, headers, rows, *, autofilter=False):
     ws = wb.create_sheet(title)
     ws.append(headers)
     for c in ws[1]:
         c.fill = _HDR_FILL; c.font = _HDR_FONT; c.alignment = Alignment(vertical="center")
+    rows = [[_cell(v) for v in r] for r in rows]
     for r in rows:
         ws.append(r)
     ws.freeze_panes = "A2"

@@ -1,5 +1,6 @@
 """Normalized incident record assembly from raw detail + list-row data."""
 from __future__ import annotations
+import re
 from .normalize import parse_date, blank_if_placeholder, clean
 
 def _first(*vals):
@@ -7,6 +8,15 @@ def _first(*vals):
         if v not in (None, ""):
             return v
     return None
+
+# The portal now renders an empty Incident Details table as one message row
+# ("No detail rows" + "Click "Add New" to add one."); spacing/casing vary.
+_NO_DETAIL_MSG = re.compile(r"^no detail rows", re.IGNORECASE)
+
+def _is_no_detail_message(fr: dict) -> bool:
+    if not _NO_DETAIL_MSG.match(clean(fr.get("individual"))):
+        return False
+    return not any(clean(fr.get(k)) for k in ("marked_by", "fault", "reason", "comment"))
 
 def build_incident(raw: dict, list_row: dict | None = None) -> dict:
     row = list_row or {}
@@ -16,6 +26,8 @@ def build_incident(raw: dict, list_row: dict | None = None) -> dict:
 
     faults = []
     for fr in raw.get("faults", []):
+        if _is_no_detail_message(fr):
+            fr = {}      # same shape as the old blank placeholder row
         faults.append({
             "individual": blank_if_placeholder(fr.get("individual")),
             "marked_by": blank_if_placeholder(fr.get("marked_by")),
