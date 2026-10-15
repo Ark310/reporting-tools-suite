@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contoso Reporting Tools Suite User Guide</title>
+<!--
+  Source of the beginner user guide. Build the PDF with:
+      .venv/Scripts/python scripts/build_guide.py
+  Rules for editing:
+  * Pictures come ONLY from screens/ (annotated + blurred). Never raw-screens/.
+  * Every on-screen label is quoted exactly as the app shows it and wrapped in
+    <b class="ui">...</b>; every app message in <span class="msg">...</span>.
+    tests/suite/test_guide_labels.py checks each one against apps/ and reporting_suite/.
+    Use <b class="win"> for Windows' own labels, which are not in our code.
+  * Each top-level <section class="block" id="..."> starts on a new page and must
+    not contain another <section>.
+  * No real passwords, usernames, client names or other personal data. Use
+    placeholders such as your.username.
+-->
+<style>
+  :root {
+    --brand: #51639e; --deep: #3f4f82; --warm: #de9b6f; --text: #1e2536;
+    --muted: #5f6b85; --line: #d9deea; --tint: #eef1f8; --warmtint: #fbf1ea;
+    --ok: #1f7a4d; --red: #9c0006; --redbg: #ffc7ce; --amber: #9c5700; --amberbg: #ffeb9c;
+  }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: var(--text); font-size: 10.5pt;
+         line-height: 1.45; margin: 0; }
+  .block { break-before: page; }
+  .block.first { break-before: auto; }
+  p { margin: 0 0 7pt; }
+  a { color: var(--deep); text-decoration: none; }
+  b.ui, b.ui-demo { color: var(--deep); font-weight: 650; }
+  b.win { font-weight: 650; }
+  span.msg, span.msg-demo { font-style: italic; color: #2b3550; }
+  code, .path { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 9.2pt;
+                background: var(--tint); padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }
+
+  /* chapter header */
+  .chap-kicker { color: var(--warm); font-size: 9.5pt; font-weight: 700; letter-spacing: .14em;
+                 text-transform: uppercase; margin: 0 0 2pt; }
+  h1 { color: var(--deep); font-size: 22pt; line-height: 1.15; margin: 0 0 4pt; font-weight: 650; }
+  .chap-rule { height: 4px; width: 100%; background: linear-gradient(90deg, var(--brand) 0 70%, var(--warm) 70% 100%);
+               border-radius: 2px; margin: 0 0 12pt; }
+  .lead { font-size: 11.5pt; color: #34405e; margin-bottom: 10pt; }
+  h2 { color: var(--deep); font-size: 14pt; margin: 14pt 0 5pt; break-after: avoid; font-weight: 650; }
+  h3 { color: var(--brand); font-size: 11.5pt; margin: 11pt 0 4pt; break-after: avoid; font-weight: 650; }
+  h2 + p, h3 + p { break-before: avoid; }
+
+  /* numbered steps */
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 4pt 0 9pt; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 2pt 0 4pt 30px; break-inside: avoid; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 2pt; width: 20px; height: 20px;
+        border-radius: 50%; background: var(--brand); color: #fff; font-size: 9pt; font-weight: 700;
+        text-align: center; line-height: 20px; }
+  ul { margin: 3pt 0 8pt; padding-left: 18pt; }
+  ul li { margin-bottom: 2.5pt; }
+
+  /* screenshots */
+  figure.shot { margin: 6pt 0 10pt; padding: 7pt 8pt 4pt; border: 1px solid var(--line); border-radius: 8px;
+                background: #fbfcfe; break-inside: avoid; }
+  figure.shot img { display: block; width: 92%; margin: 0 auto; height: auto; border-radius: 4px; border: 1px solid #e6e9f2; }
+  figure.shot.small img { width: auto; max-width: 62%; margin: 0 auto; }
+  figure.shot.tiny img { width: auto; max-width: 46%; margin: 0 auto; }
+  figcaption { font-size: 9.3pt; color: var(--muted); margin: 4pt 0 3pt; }
+  figcaption .fig-no { color: var(--deep); font-weight: 700; margin-right: 4pt; }
+  ol.legend { list-style: none; counter-reset: callout; padding: 0; margin: 2pt 0 0; columns: 1; }
+  ol.legend > li { counter-increment: callout; position: relative; padding: 1.5pt 0 2pt 25px; font-size: 9.3pt; line-height: 1.35;
+                   break-inside: avoid; border-top: 1px dashed #e3e7f0; }
+  ol.legend > li:first-child { border-top: 0; }
+  ol.legend > li::before { content: counter(callout); position: absolute; left: 0; top: 2pt; width: 17px; height: 17px;
+        border-radius: 50%; background: var(--deep); color: #fff; font-size: 8.5pt; font-weight: 700;
+        text-align: center; line-height: 17px; }
+
+  /* boxes */
+  .box { border-radius: 8px; padding: 7pt 10pt 4pt 10pt; margin: 8pt 0 10pt; break-inside: avoid; }
+  .box .box-title { font-weight: 700; margin-bottom: 2pt; display: block; }
+  .tip { background: var(--tint); border-left: 4px solid var(--brand); }
+  .tip .box-title { color: var(--deep); }
+  .warn { background: var(--warmtint); border-left: 4px solid var(--warm); }
+  .warn .box-title { color: #a2582a; }
+  .safe { background: #eaf5ef; border-left: 4px solid var(--ok); }
+  .safe .box-title { color: var(--ok); }
+  .example { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--warm); }
+  .example .box-title { color: #a2582a; }
+
+  /* tables */
+  table.grid { width: 100%; border-collapse: collapse; margin: 5pt 0 11pt; font-size: 9.4pt; break-inside: auto; }
+  table.grid th { background: var(--brand); color: #fff; text-align: left; padding: 4pt 6pt; font-weight: 600; }
+  table.grid td { padding: 3.5pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.grid tr { break-inside: avoid; }
+  table.grid tr:nth-child(even) td { background: #f6f8fc; }
+  table.grid td.k { white-space: nowrap; font-weight: 600; color: var(--deep); }
+  .sw { display: inline-block; padding: 0 5px; border-radius: 3px; font-weight: 600; }
+  .sw.red { background: var(--redbg); color: var(--red); }
+  .sw.amber { background: var(--amberbg); color: var(--amber); }
+  .sw.strong { background: #ff8a8a; color: #7f0000; font-weight: 800; }
+  .sw.dept { background: #dce3f2; color: var(--text); }
+  .sw.total { background: #bfcbe5; color: var(--text); }
+  .sw.head { background: var(--brand); color: #fff; }
+  .ink-red { color: #b3261e; font-weight: 600; } .ink-amber { color: #b26a00; font-weight: 600; }
+  .ink-blue { color: #2a5bd7; font-weight: 600; } .ink-grey { color: #7a8194; font-style: italic; }
+
+  /* troubleshooting */
+  .trouble { border: 1px solid var(--line); border-radius: 7px; padding: 6pt 9pt 3pt; margin: 0 0 7pt; break-inside: avoid; }
+  .trouble .say { font-weight: 600; color: var(--deep); margin-bottom: 3pt; }
+  .trouble .say .where { font-weight: 400; color: var(--muted); font-size: 8.8pt; margin-left: 4pt; }
+  .trouble p { margin: 0 0 3pt; font-size: 9.6pt; }
+  .trouble .lbl { font-weight: 700; color: #a2582a; }
+
+  /* glossary */
+  dl.gloss { margin: 4pt 0; }
+  dl.gloss dt { font-weight: 700; color: var(--deep); margin-top: 5pt; break-after: avoid; }
+  dl.gloss dd { margin: 0 0 0 12pt; break-before: avoid; }
+
+  /* cover */
+  .cover { height: 9.55in; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover-top { padding-top: 0.55in; text-align: center; }
+  .cover-top img { height: 74px; }
+  .cover-band { background: linear-gradient(135deg, var(--deep), var(--brand)); color: #fff; border-radius: 14px;
+                padding: 34pt 28pt 30pt; text-align: center; }
+  .cover-band .t1 { font-size: 27pt; font-weight: 650; line-height: 1.15; }
+  .cover-band .t2 { font-size: 19pt; font-weight: 400; color: #f3d2bb; margin-top: 8pt; letter-spacing: .04em; }
+  .cover-band .bar { width: 90px; height: 4px; background: var(--warm); border-radius: 2px; margin: 16pt auto 14pt; }
+  .cover-band .t3 { font-size: 12pt; color: #e6eaf6; }
+  .cover-bottom { text-align: center; color: var(--muted); font-size: 11pt; padding-bottom: .25in; }
+  .cover-bottom .credit { font-size: 12.5pt; color: var(--deep); font-weight: 600; margin-bottom: 6pt; }
+
+  /* contents */
+  .toc a { display: flex; align-items: baseline; color: var(--text); padding: 3.5pt 0; }
+  .toc a .t { font-weight: 600; }
+  .toc a .dots { flex: 1; border-bottom: 1.5px dotted #b9c1d6; margin: 0 6pt; transform: translateY(-3pt); }
+  .toc a .pn { color: var(--deep); font-weight: 700; min-width: 18pt; text-align: right; }
+  .toc .sub { color: var(--muted); font-size: 9pt; margin: -2pt 0 4pt 18pt; }
+  .toc .num { display: inline-block; width: 22pt; color: var(--warm); font-weight: 700; }
+
+  /* quick start */
+  .qs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin-top: 6pt; }
+  .qs-card { border: 1px solid var(--line); border-radius: 8px; padding: 6pt 9pt; background: #fbfcfe; break-inside: avoid; }
+  .qs-card .h { font-weight: 700; color: var(--deep); }
+</style>
+</head>
+<body>
+
+<!-- ======================================================================= COVER -->
+<section class="block first" id="cover">
+  <div class="cover">
+    <div class="cover-top"><img src="logo" alt="Contoso Group logo"></div>
+    <div class="cover-band">
+      <div class="t1">Contoso Reporting Tools Suite</div>
+      <div class="t2">User Guide</div>
+      <div class="bar"></div>
+      <div class="t3">Version 2.0.0</div>
+    </div>
+    <div class="cover-bottom">
+      <div class="credit">Developed by Abdul Raqeeb Khatri &amp; Claude</div>
+      <div>A step-by-step guide for everyone, written in plain words.<br>
+        Incident Reports &middot; Resource Matrix &middot; Weekly Time Ledger &middot; Report Downloader</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= QUICK START -->
+<section class="block" id="quick">
+  <p class="chap-kicker">Start here</p>
+  <h1>Quick start: your first ten minutes</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Never used the suite before? Do these eight steps in order. Each step points to the chapter that explains it in more detail.</p>
+  <ol class="steps">
+    <li><b>Unzip the suite.</b> Right-click <code>ContosoReportingSuite-v2.0.0.zip</code> and choose <b class="win">Extract All…</b>. Keep the whole folder together. <i>(Chapter 3)</i></li>
+    <li><b>Start it.</b> Open the new folder and double-click <code>ContosoReportingSuite.exe</code>. If a blue box says <b class="win">Windows protected your PC</b>, click <b class="win">More info</b>, then <b class="win">Run anyway</b>. <i>(Chapter 3)</i></li>
+    <li><b>Wait for the welcome picture.</b> The Contoso logo flies in. Then the main window opens on the <b class="ui">Settings</b> tab. <i>(Chapter 4)</i></li>
+    <li><b>Type your sign-in.</b> Under <b class="ui">Support portal</b>, type your own <b class="ui">Username</b> and <b class="ui">Password</b>. Click <b class="ui">Save</b>. Do the same under <b class="ui">Reports portal</b>. Used the old separate apps? Click <b class="ui">Import sign-in from the old separate apps…</b> instead. <i>(Chapter 4)</i></li>
+    <li><b>Test it.</b> Under <b class="ui">Support portal</b>, click <b class="ui">Test sign-in</b>. A box called <b class="ui">Two-factor verification</b> opens. Type the 6 numbers from the authenticator app on your phone. Click <b class="ui">Verify</b>. You see <b class="ui">Signed in ✓</b> in green. <i>(Chapter 5)</i></li>
+    <li><b>Make a report.</b> Click the tab you need and press its main button (see the four cards below).</li>
+    <li><b>Find your files.</b> Click the <b class="ui">Home</b> tab. Under the app you used, click <b class="ui">Open output</b>. <i>(Chapter 6)</i></li>
+    <li><b>Stuck?</b> Read the message on screen, then look it up in Chapter 12 (Troubleshooting). The <b class="ui">Help</b> button at the top right always opens this guide.</li>
+  </ol>
+  <div class="qs-grid">
+    <div class="qs-card"><span class="h">Incident Reports</span><br>Click <b class="ui">Run scrape + report</b>. Wait for <b class="ui">Done</b>. Click <b class="ui">Open dashboard</b>. <i>(Chapter 7)</i></div>
+    <div class="qs-card"><span class="h">Resource Matrix</span><br>Just open the tab. It fetches the newest numbers by itself. Pick a month in <b class="ui">Month:</b>. <i>(Chapter 8)</i></div>
+    <div class="qs-card"><span class="h">Weekly Time Ledger</span><br>Click <b class="ui">Last complete week</b>, then <b class="ui">Run report</b>. Then <b class="ui">Save Excel</b>, <b class="ui">Save PDF</b> or <b class="ui">Email report</b>. <i>(Chapter 9)</i></div>
+    <div class="qs-card"><span class="h">Report Downloader</span><br>Tick clients on <b class="ui">Clients</b>, pick folders on <b class="ui">Save folders</b>, then click <b class="ui">Start</b> on <b class="ui">Run</b>. <i>(Chapter 10)</i></div>
+  </div>
+  <div class="box warn"><span class="box-title">Three golden rules</span>
+    <ul>
+      <li>The 6-digit code is asked for <b>once each time you start the suite</b>. It changes every 30 seconds, so always type the newest one.</li>
+      <li>Your password is kept by Windows, never in a file. Never send it to anyone, and never write it in an email or chat.</li>
+      <li>Keep the suite folder in one piece. Never move the <code>.exe</code> out of its folder.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================================= CONTENTS -->
+<section class="block" id="contents">
+  <p class="chap-kicker">Contents</p>
+  <h1>What is in this guide</h1>
+  <div class="chap-rule"></div>
+  <div class="toc">
+    <a href="#quick"><span class="t"><span class="num">&#9656;</span>Quick start: your first ten minutes</span><span class="dots"></span><span class="pn" data-for="quick">00</span></a>
+    <a href="#ch1"><span class="t"><span class="num">1</span>What the suite is and what it is for</span><span class="dots"></span><span class="pn" data-for="ch1">00</span></a>
+    <div class="sub">The four tools, the two portals, how they fit together</div>
+    <a href="#ch2"><span class="t"><span class="num">2</span>Before you start: what you need</span><span class="dots"></span><span class="pn" data-for="ch2">00</span></a>
+    <div class="sub">Windows, your sign-in details, the authenticator app, Outlook</div>
+    <a href="#ch3"><span class="t"><span class="num">3</span>Installing the suite</span><span class="dots"></span><span class="pn" data-for="ch3">00</span></a>
+    <div class="sub">Unzipping, where to put the folder, a desktop shortcut, “Windows protected your PC”, updating</div>
+    <a href="#ch4"><span class="t"><span class="num">4</span>First launch and Settings</span><span class="dots"></span><span class="pn" data-for="ch4">00</span></a>
+    <div class="sub">The welcome picture, every Settings field, Test sign-in, where passwords are kept, importing from the old apps</div>
+    <a href="#ch5"><span class="t"><span class="num">5</span>The 6-digit code (two-factor verification)</span><span class="dots"></span><span class="pn" data-for="ch5">00</span></a>
+    <div class="sub">Where it comes from, the 30-second rule, refused codes, once per launch</div>
+    <a href="#ch6"><span class="t"><span class="num">6</span>The Home tab, Help and About</span><span class="dots"></span><span class="pn" data-for="ch6">00</span></a>
+    <a href="#ch7"><span class="t"><span class="num">7</span>Incident Reports</span><span class="dots"></span><span class="pn" data-for="ch7">00</span></a>
+    <div class="sub">Run &amp; report, Weights &amp; settings, troublemakers, resolvers, effort score, sentiment, backlog age, outputs</div>
+    <a href="#ch8"><span class="t"><span class="num">8</span>Resource Matrix</span><span class="dots"></span><span class="pn" data-for="ch8">00</span></a>
+    <div class="sub">Capacity, Utilisation, Load, Sprint Accuracy, the colours, Roster, Save as PDF, Refresh from portal</div>
+    <a href="#ch9"><span class="t"><span class="num">9</span>Weekly Time Ledger</span><span class="dots"></span><span class="pn" data-for="ch9">00</span></a>
+    <div class="sub">Choosing the week, People and Roster, results, Rules, Email, every General Report column and colour</div>
+    <a href="#ch10"><span class="t"><span class="num">10</span>Report Downloader</span><span class="dots"></span><span class="pn" data-for="ch10">00</span></a>
+    <div class="sub">Dates, reports, clients, folders, Start and Stop, the log and run summary, file names, the Litware billing CSV</div>
+    <a href="#ch11"><span class="t"><span class="num">11</span>Signing out and closing</span><span class="dots"></span><span class="pn" data-for="ch11">00</span></a>
+    <a href="#ch12"><span class="t"><span class="num">12</span>Troubleshooting A–Z</span><span class="dots"></span><span class="pn" data-for="ch12">00</span></a>
+    <div class="sub">Every message the suite can show you: what it means and what to do</div>
+    <a href="#ch13"><span class="t"><span class="num">13</span>Questions and glossary</span><span class="dots"></span><span class="pn" data-for="ch13">00</span></a>
+    <a href="#ch14"><span class="t"><span class="num">14</span>About</span><span class="dots"></span><span class="pn" data-for="ch14">00</span></a>
+  </div>
+  <div class="box tip"><span class="box-title">How to read this guide</span>
+    <ul>
+      <li>Words in <b class="ui-demo">blue bold</b> are exactly what you see on screen: a tab, a button, a box or a label.</li>
+      <li>Words in <span class="msg-demo">grey italics</span> are messages the suite shows you, word for word.</li>
+      <li>Numbered circles on a picture match the numbered list under it.</li>
+      <li>Names, client names and folders are blurred in the pictures on purpose. Your screen shows your own.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================================= 1 -->
+<section class="block" id="ch1">
+  <p class="chap-kicker">Chapter 1</p>
+  <h1>What the suite is and what it is for</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">The <b>Contoso Reporting Tools Suite</b> is one Windows program that holds four reporting tools. You sign in once, in one place, and all four tools use that sign-in.</p>
+
+  <h2>The two websites the suite talks to</h2>
+  <p>The suite does not make up any numbers. It reads them from two Contoso websites, called <b>portals</b>:</p>
+  <ul>
+    <li><b class="ui">Support portal</b> (<code>portal.contoso.example</code>): where incidents, tickets, time entries, holidays and leave are recorded. Three tools read from it.</li>
+    <li><b class="ui">Reports portal</b> (<code>reports.contoso.example</code>): where the saved client reports live. One tool reads from it.</li>
+  </ul>
+  <p>The suite opens a hidden web browser, signs in as <b>you</b>, reads what it needs, and turns it into Excel files, PDFs and web pages. You do not have to click around the portals yourself.</p>
+
+  <h2>The four tools</h2>
+  <h3>Incident Reports</h3>
+  <p>When something goes wrong for a client, the team records an <b>incident</b> on the Support portal: what happened, who looked at it, who was at fault and how it was fixed. This tool reads <b>every</b> incident and builds two things: an Excel workbook with all the details, and an interactive web page (a <b>dashboard</b>) with charts. It also works out who is resolving the most incidents, who is most often marked at fault, how positive or negative the incident write-ups sound, and how long open incidents have been waiting. Managers use it to spot patterns.</p>
+  <h3>Resource Matrix</h3>
+  <p>Every person can work a certain number of hours in a month: their <b>capacity</b>. The Resource Matrix compares that with the hours people actually booked on tickets and the hours planned for them in <b>sprints</b> (two-week blocks of planned work). It shows this for every department and every person in one big table, coloured so that problems jump out. It answers “Who is overloaded?” and “Who has spare time?”.</p>
+  <h3>Weekly Time Ledger</h3>
+  <p>Staff record their working hours on the Support portal every day. Each week someone must check that everyone logged enough hours. This tool builds that weekly check, called the <b>General Report</b>: hours per person per day, expected hours (after holidays and approved leave), the gap, billable and non-billable hours, and lateness. It colours anyone who is short. You can save it as Excel or PDF, or email it through Outlook.</p>
+  <h3>Report Downloader</h3>
+  <p>Every month, each client gets a <b>Total Effort</b> report and a <b>Momentum</b> report from the Reports portal. Making them by hand means running each report for each client, one by one. This tool does it for you: you tick the clients and the month, press <b class="ui">Start</b>, and it downloads every PDF and Excel file into the right folders. It also builds the <b>Litware billing CSV</b>, a spreadsheet of billable hours per client.</p>
+
+  <h2>How it all fits together</h2>
+  <table class="grid">
+    <thead><tr><th>Tool (tab)</th><th>Reads from</th><th>Asks for the 6-digit code?</th><th>Makes</th></tr></thead>
+    <tr><td class="k">Incident Reports</td><td>Support portal</td><td>Yes, once per launch</td><td>Excel workbook + web dashboard</td></tr>
+    <tr><td class="k">Resource Matrix</td><td>Support portal</td><td>Yes, once per launch</td><td>On-screen table, optional PDF</td></tr>
+    <tr><td class="k">Weekly Time Ledger</td><td>Support portal</td><td>Yes, once per launch</td><td>Excel workbook, PDF, email</td></tr>
+    <tr><td class="k">Report Downloader</td><td>Reports portal</td><td>No</td><td>PDFs, Excel files, billing CSV</td></tr>
+  </table>
+  <div class="box tip"><span class="box-title">Good to know</span>
+    The three Support portal tools <b>share</b> one sign-in. Once any of them (or <b class="ui">Test sign-in</b>) has asked for your code, the other two use the same sign-in without asking again, until you close the suite.
+  </div>
+</section>
+
+<!-- ======================================================================= 2 -->
+<section class="block" id="ch2">
+  <p class="chap-kicker">Chapter 2</p>
+  <h1>Before you start: what you need</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Check you have everything on this list before you install. It saves a lot of waiting later.</p>
+  <table class="grid">
+    <thead><tr><th style="width:30%">You need</th><th>Why</th><th style="width:28%">Where to get it</th></tr></thead>
+    <tr><td class="k">A Windows 10 or 11 PC</td><td>The suite is a Windows program. It does not run on a Mac or a phone.</td><td>Your work computer.</td></tr>
+    <tr><td class="k">The suite zip file</td><td><code>ContosoReportingSuite-v2.0.0.zip</code>. It holds the whole program.</td><td>Your Contoso team or IT.</td></tr>
+    <tr><td class="k">Your Support portal username and password</td><td>Used by Incident Reports, Resource Matrix and Weekly Time Ledger. It must be <b>your own</b> account.</td><td>The same ones you use on <code>portal.contoso.example</code>.</td></tr>
+    <tr><td class="k">The authenticator app on your phone</td><td>The Support portal asks for a 6-digit code when you sign in (see Chapter 5).</td><td>Already set up on your phone for the Support portal. If not, ask IT.</td></tr>
+    <tr><td class="k">Your Reports portal username and password</td><td>Used only by Report Downloader. Skip it if you never use Report Downloader.</td><td>The ones you use on <code>reports.contoso.example</code>.</td></tr>
+    <tr><td class="k">Microsoft Outlook, signed in</td><td>Only for emailing the Weekly Time Ledger. The suite sends through your own Outlook.</td><td>Already on your work PC.</td></tr>
+    <tr><td class="k">Excel and a PDF reader</td><td>To open the files the suite makes. A web browser opens the incident dashboard.</td><td>Already on your work PC.</td></tr>
+    <tr><td class="k">Office network or internet</td><td>The suite reads the portals live.</td><td>Your normal connection or VPN.</td></tr>
+  </table>
+  <div class="box warn"><span class="box-title">Use your own sign-in</span>
+    Never borrow someone else’s username and password. The portals record who did what, and the reports use the account’s access. If you do not have an account yet, ask your manager or IT first.
+  </div>
+  <div class="box tip"><span class="box-title">No installer, no admin rights</span>
+    The suite does not need to be “installed” with an installer. You just unzip it and run it. You do not need administrator rights.
+  </div>
+</section>
+
+<!-- ======================================================================= 3 -->
+<section class="block" id="ch3">
+  <p class="chap-kicker">Chapter 3</p>
+  <h1>Installing the suite</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Installing means three things: unzip the folder, put it somewhere sensible, and make a shortcut so you can find it again.</p>
+
+  <h2>Step 1: Unzip the folder</h2>
+  <p>A <b>zip file</b> is one file with many files packed inside. Windows can open it, but the program will not work from inside the zip. You must <b>extract</b> (unpack) it first.</p>
+  <ol class="steps">
+    <li>Find <code>ContosoReportingSuite-v2.0.0.zip</code>. It is usually in your <b>Downloads</b> folder.</li>
+    <li>Right-click it. Choose <b class="win">Extract All…</b>.</li>
+    <li>A window asks where to put the files. Click <b class="win">Browse…</b> and choose your <b>Documents</b> folder (a good, safe place). Click <b class="win">Select Folder</b>.</li>
+    <li>Click <b class="win">Extract</b>. Windows makes a new folder called <code>ContosoReportingSuite-v2.0.0</code>.</li>
+    <li>Open that folder. Inside you see <code>ContosoReportingSuite.exe</code> (the program) and a folder called <code>_internal</code> (everything the program needs).</li>
+  </ol>
+  <div class="box warn"><span class="box-title">Keep the whole folder together</span>
+    <ul>
+      <li>Never move <code>ContosoReportingSuite.exe</code> out of its folder, and never copy only the exe to your desktop. It cannot run without the <code>_internal</code> folder next to it.</li>
+      <li>Never delete or rename anything inside <code>_internal</code>.</li>
+      <li>You may move the <b>whole</b> <code>ContosoReportingSuite-v2.0.0</code> folder somewhere else. Then make a new shortcut (Step 3).</li>
+    </ul>
+  </div>
+
+  <h2>Step 2: Start it the first time (“Windows protected your PC”)</h2>
+  <p>Double-click <code>ContosoReportingSuite.exe</code>. The first time, Windows may show a blue box titled <b class="win">Windows protected your PC</b>. This is called <b>SmartScreen</b>. It appears because the suite is a new in-house program that does not carry a paid “digital signature” from a big software company. It does not mean anything is wrong.</p>
+  <ol class="steps">
+    <li>In the blue box, click the small words <b class="win">More info</b>.</li>
+    <li>A new button appears at the bottom. Click <b class="win">Run anyway</b>.</li>
+    <li>The suite starts. Windows remembers your choice, so you will not see this box again for this copy.</li>
+  </ol>
+  <div class="box warn"><span class="box-title">Only for the real suite</span>
+    Only click <b class="win">Run anyway</b> for the zip you got from your Contoso team. If you are not sure where a file came from, stop and ask IT.
+  </div>
+
+  <h2>Step 3: Make a desktop shortcut</h2>
+  <p>A <b>shortcut</b> is a small link that opens the program. It lets the program stay safely in its folder while you start it from your desktop.</p>
+  <ol class="steps">
+    <li>In the <code>ContosoReportingSuite-v2.0.0</code> folder, right-click <code>ContosoReportingSuite.exe</code>.</li>
+    <li>On Windows 11, click <b class="win">Show more options</b> first.</li>
+    <li>Point to <b class="win">Send to</b>, then click <b class="win">Desktop (create shortcut)</b>.</li>
+    <li>A new icon with the Contoso logo appears on your desktop. Double-click it any time to start the suite.</li>
+  </ol>
+  <div class="box tip"><span class="box-title">Tip: pin it to the taskbar</span>
+    While the suite is open, right-click its icon on the taskbar at the bottom of the screen and choose <b class="win">Pin to taskbar</b>.
+  </div>
+
+  <h2>Updating to a new version later</h2>
+  <ol class="steps">
+    <li>Close the suite.</li>
+    <li>Unzip the new version into its own new folder, the same way as Step 1.</li>
+    <li>Delete your old desktop shortcut and make a new one for the new exe (Step 3).</li>
+    <li>Start the new version. Your sign-in, passwords and settings are still there, because they are kept in your Windows profile, not in the program folder.</li>
+    <li>When you are happy the new version works, you can delete the old version’s folder.</li>
+  </ol>
+</section>
+
+<!-- ======================================================================= 4 -->
+<section class="block" id="ch4">
+  <p class="chap-kicker">Chapter 4</p>
+  <h1>First launch and Settings</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">The first time you start the suite, it opens on the <b class="ui">Settings</b> tab so you can tell it who you are. You do this once per PC.</p>
+
+  <h2>The welcome picture</h2>
+  <p>Double-click the suite. A small white card appears in the middle of the screen while the suite gets ready. This takes a few seconds.</p>
+  <figure class="shot small">
+    <img src="screens/splash.png" alt="The animated welcome card with the Contoso logo">
+    <figcaption><span class="fig-no">Picture 4.1</span>The welcome picture</figcaption>
+    <ol class="legend">
+      <li>The Contoso logo flies in, piece by piece, while the suite loads its four tools in the background.</li>
+      <li>The suite’s name, its version (<b>v2.0.0</b>) and who made it. When the animation ends, the card fades away and the main window opens by itself.</li>
+      <li>You do not need to click anything here. Just wait.</li>
+    </ol>
+  </figure>
+
+  <h2>The Settings tab on a new PC</h2>
+  <p>On a PC where nobody has saved a sign-in yet, the main window opens on <b class="ui">Settings</b> with an orange welcome note at the top.</p>
+  <figure class="shot">
+    <img src="screens/settings-empty.png" alt="Settings tab with empty sign-in fields and the welcome banner">
+    <figcaption><span class="fig-no">Picture 4.2</span>Settings on a new PC</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Settings</b> is the last tab. The suite opens here by itself the first time. Later you can click it any time to change your sign-in.</li>
+      <li>The orange note <b class="ui">Welcome — set up sign-in</b> tells you what to do first. It disappears once you have saved a sign-in.</li>
+      <li><b class="ui">Username</b> under <b class="ui">Support portal</b>: click in the box and type your own Support portal username, for example <code>your.username</code>.</li>
+      <li><b class="ui">Password</b>: click in the box and type your Support portal password. Dots appear instead of letters, so nobody can read it over your shoulder. Windows keeps it safely, never in a file.</li>
+      <li><b class="ui">Save</b>: click this blue button to store the username and password. The words <b class="ui">Saved.</b> appear in green.</li>
+      <li>The <b class="ui">Reports portal</b> card works the same way. Type your Reports portal username and password there and click its own <b class="ui">Save</b>. Skip it if you never use Report Downloader.</li>
+      <li><b class="ui">Import sign-in from the old separate apps…</b>: if you used the old separate tools on this PC before, click this to copy their saved sign-in instead of typing it (see “Importing from the old apps” below).</li>
+    </ol>
+  </figure>
+
+  <h3>Every field, explained</h3>
+  <table class="grid">
+    <thead><tr><th style="width:20%">Field</th><th>What it is</th><th style="width:30%">What to do</th></tr></thead>
+    <tr><td class="k">Address</td><td>The web address of the portal. It is filled in for you: <code>https://portal.contoso.example</code> and <code>http://reports.contoso.example</code>.</td><td>Leave it alone unless IT tells you to change it.</td></tr>
+    <tr><td class="k">Username</td><td>Your own portal username. The grey hint <b class="ui">Your own portal username</b> shows while it is empty.</td><td>Type it exactly as you use it on the portal.</td></tr>
+    <tr><td class="k">Password</td><td>Your portal password. The box is always empty after saving, on purpose. The grey hint says <b class="ui">Enter your password</b> before you have saved one, and <b class="ui">•••••••• saved</b> after.</td><td>Type it, then click <b class="ui">Save</b> (or press Enter).</td></tr>
+    <tr><td class="k">Status line</td><td><b class="ui">No password saved on this PC yet</b> (grey) or <b class="ui">Password saved in Windows Credential Manager</b> (green).</td><td>Nothing. It just tells you the state.</td></tr>
+    <tr><td class="k">Session pill</td><td>Top right of each card: <b class="ui">Not signed in</b> or <b class="ui">Signed in this session</b>.</td><td>Nothing. It shows whether you are signed in right now.</td></tr>
+  </table>
+  <div class="box tip"><span class="box-title">About the Reports portal address</span>
+    The Reports portal address starts with <code>http://</code>, not <code>https://</code>. That is expected for now: the portal’s security certificate is waiting for IT to fix it. Keep <code>http://</code> until IT tells you the certificate is fixed.
+  </div>
+
+  <h2>After you have saved: what “Saved” means</h2>
+  <figure class="shot">
+    <img src="screens/settings-filled.png" alt="Settings after the sign-in has been saved">
+    <figcaption><span class="fig-no">Picture 4.3</span>Settings after you have saved your sign-in</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Username</b>: your username stays in the box (it is blurred in this picture).</li>
+      <li><b class="ui">Password</b>: the box looks empty and shows <b class="ui">•••••••• saved</b> in grey. That means your password is stored. The box stays empty on purpose, so your password is never shown on screen. To change it, type the new one and click <b class="ui">Save</b>.</li>
+      <li>Green text <b class="ui">Password saved in Windows Credential Manager</b>: your password is safely stored by Windows on this PC.</li>
+      <li><b class="ui">Test sign-in</b>: click it to check that your username and password really work. The button changes to <b class="ui">Signing in…</b> while it works. For the Support portal it asks for your 6-digit code (Chapter 5). If all is well you see <b class="ui">Signed in ✓</b> in green. If not, a red message explains why (Chapter 12).</li>
+      <li><b class="ui">Sign out of this session</b>: forgets today’s sign-in. You see <b class="ui">Signed out of this session.</b> Your saved password stays saved; the next time a tool needs the portal, it signs in again and asks for a new code.</li>
+      <li>The pill at the top right of each card shows whether you are signed in right now: <b class="ui">Signed in this session</b> or <b class="ui">Not signed in</b>.</li>
+    </ol>
+  </figure>
+
+  <h3>Where your password is kept, and why that is safe</h3>
+  <div class="box safe"><span class="box-title">Your password never goes into a file</span>
+    <ul>
+      <li>When you click <b class="ui">Save</b>, the password goes straight into <b>Windows Credential Manager</b>. This is Windows’ own locked safe for passwords. It is locked to <b>your</b> Windows account on <b>this</b> PC.</li>
+      <li>The suite never writes your password into a file, a log or a report, and never shows it on screen or in a message.</li>
+      <li>Another person who signs in to the same PC with their own Windows account cannot read it.</li>
+      <li>Because it is tied to this PC, <b>on a new PC each person types their own sign-in in Settings again</b>. Nothing is copied with the program folder.</li>
+    </ul>
+  </div>
+
+  <h2>Importing from the old apps</h2>
+  <p>Before the suite, the four tools were separate programs. If you used any of them on this PC, the suite can copy the sign-in they saved, so you do not have to type it again.</p>
+  <ol class="steps">
+    <li>On <b class="ui">Settings</b>, find the card <b class="ui">Moving from the old separate apps?</b>.</li>
+    <li>Click <b class="ui">Import sign-in from the old separate apps…</b>.</li>
+    <li>A box called <b class="ui">Import sign-in</b> opens. It lists each sign-in it found, like “Weekly Time Ledger → Support portal, username your.username”. Passwords are never shown.</li>
+    <li>Leave a tick next to the one you want for each portal. Only one sign-in per portal can be ticked.</li>
+    <li>Click <b class="ui">Import</b>. (Click <b class="ui">Cancel</b> to change nothing.)</li>
+    <li>A green line says what was copied, for example <span class="msg">Imported:</span> Support portal (your.username). The username and password fields fill in for you.</li>
+  </ol>
+  <p>If nothing was found, you see <span class="msg">No sign-in from the old apps was found on this PC.</span> Just type your sign-in instead.</p>
+
+  <h2>App settings at the bottom of Settings</h2>
+  <p>Scroll down the <b class="ui">Settings</b> tab to <b class="ui">App settings</b>. Each tool has a short note saying where its own settings and files are kept on this PC.</p>
+  <figure class="shot">
+    <img src="screens/settings-apps.png" alt="The App settings notes for each tool">
+    <figcaption><span class="fig-no">Picture 4.4</span>App notes at the bottom of Settings</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Incident Reports</b>: signs in with the Support portal sign-in above. Its weights, workers and output folder are changed on its own <b class="ui">Weights &amp; settings</b> page (Chapter 7). The folder path is blurred here.</li>
+      <li><b class="ui">Resource Matrix</b>: signs in with the Support portal sign-in. The note shows where downloaded portal exports and its roster are kept.</li>
+      <li><b class="ui">Weekly Time Ledger</b>: signs in with the Support portal sign-in. The note shows where its rules, email recipients and roster are kept.</li>
+      <li><b class="ui">Report Downloader</b>: signs in with the Reports portal sign-in. The note shows where its save folders and client list are kept.</li>
+    </ol>
+  </figure>
+</section>
+
+<!-- ======================================================================= 5 -->
+<section class="block" id="ch5">
+  <p class="chap-kicker">Chapter 5</p>
+  <h1>The 6-digit code (two-factor verification)</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">The Support portal wants two proofs that it is really you: something you <b>know</b> (your password) and something you <b>have</b> (your phone). The second proof is a 6-digit code. This is called <b>two-factor verification</b>, or <b>2FA</b> for short.</p>
+
+  <h2>Where the code comes from</h2>
+  <ul>
+    <li>The code comes from the <b>authenticator app</b> on your phone. IT set it up for the Support portal when your account was made.</li>
+    <li>Open the app. Find the entry for the Support portal. It shows 6 numbers, for example <code>482 913</code>.</li>
+    <li>The numbers change every <b>30 seconds</b>. A small timer or circle next to them shows how much time is left.</li>
+  </ul>
+
+  <h2>Typing the code</h2>
+  <p>When a tool needs the Support portal and you are not signed in yet, this box appears in the middle of the screen:</p>
+  <figure class="shot tiny">
+    <img src="screens/code-dialog.png" alt="The Two-factor verification box">
+    <figcaption><span class="fig-no">Picture 5.1</span>The 6-digit code box</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Two-factor verification</b>: the box appears whenever the Support portal asks for your code. It says <b class="ui">Enter the 6-digit code from your authenticator app.</b></li>
+      <li>The code field (it shows <b class="ui">000000</b> in grey while empty). Open the authenticator app on your phone and type the 6 numbers here. Only numbers fit, and only 6 of them.</li>
+      <li><b class="ui">Verify</b>: it turns blue once all 6 numbers are typed. Click it (or press Enter) to send the code.</li>
+      <li><b class="ui">Cancel</b>: stops the sign-in. The tool that asked for the code then stops too, with a message that the sign-in was cancelled.</li>
+    </ol>
+  </figure>
+  <ol class="steps">
+    <li>Look at your phone. If the timer is nearly finished, wait for the next code. A fresh code gives you the full 30 seconds.</li>
+    <li>Type the 6 numbers. Do not type spaces.</li>
+    <li>Click <b class="ui">Verify</b>.</li>
+    <li>The box closes and the tool carries on by itself.</li>
+  </ol>
+
+  <h2>The 30-second rule</h2>
+  <p>Each code only works for about 30 seconds. If you type an old code, or are slow, the portal says no. This is normal and nothing is broken.</p>
+
+  <h2>What “refused” means</h2>
+  <p>If the portal does not accept a code, the box opens again with red text: <span class="msg">That code was not accepted. Try the newest one.</span></p>
+  <ul>
+    <li>It usually means the code had <b>expired</b>: it changed on your phone before it reached the portal.</li>
+    <li>It can also mean a number was mistyped.</li>
+    <li>Wait for a <b>new</b> code to appear on your phone, then type that one.</li>
+    <li>You get 3 tries. After 3 refused codes the sign-in stops with <span class="msg">The code was refused 3 times. It expires after 30 seconds, so enter the newest one your authenticator shows.</span> Just start the action again.</li>
+  </ul>
+
+  <h2>Once per launch</h2>
+  <div class="box tip"><span class="box-title">You only type the code once each time you start the suite</span>
+    <ul>
+      <li>After a successful code, the suite remembers that you are signed in <b>until you close it</b>.</li>
+      <li>Incident Reports, Resource Matrix and Weekly Time Ledger all share that one sign-in. None of them asks again.</li>
+      <li>The suite forgets the sign-in when you close it, or when you click <b class="ui">Sign out of this session</b> in Settings. Next time, it asks for a code again.</li>
+      <li>The Reports portal (Report Downloader) does not use a code at all.</li>
+      <li>Handy habit: start the suite, go to <b class="ui">Settings</b>, click <b class="ui">Test sign-in</b> under <b class="ui">Support portal</b> and type your code. Then everything else just works for the rest of the day.</li>
+    </ul>
+  </div>
+  <div class="box warn"><span class="box-title">Do not leave the box waiting</span>
+    If nobody answers the code box for 5 minutes, it closes by itself and the sign-in stops. Start the action again when you are back.
+  </div>
+</section>
+
+<!-- ======================================================================= 6 -->
+<section class="block" id="ch6">
+  <p class="chap-kicker">Chapter 6</p>
+  <h1>The Home tab, Help and About</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">After the first day, the suite opens on <b class="ui">Home</b>. It shows, at a glance, whether you are signed in and when each tool last made a report.</p>
+
+  <h2>The parts of every screen</h2>
+  <ul>
+    <li><b>Header</b> (top strip): the Contoso logo, the name <b>Contoso Reporting Tools Suite</b>, a small version pill (<b>v2.0.0</b>), and the <b class="ui">About</b> and <b class="ui">Help</b> buttons.</li>
+    <li><b>Tabs</b> (the row of words under the header): <b class="ui">Home</b>, <b class="ui">Incident Reports</b>, <b class="ui">Resource Matrix</b>, <b class="ui">Weekly Time Ledger</b>, <b class="ui">Report Downloader</b> and <b class="ui">Settings</b>. Click a word to open that page. The open tab is underlined.</li>
+    <li><b>Footer</b> (bottom strip): the suite’s name, version and who made it.</li>
+  </ul>
+
+  <figure class="shot">
+    <img src="screens/home.png" alt="The Home tab with portal cards and app cards">
+    <figcaption><span class="fig-no">Picture 6.1</span>The Home tab</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Home</b>: the first tab. It shows everything at a glance. Coming back to it refreshes the cards.</li>
+      <li><b class="ui">Support portal</b> card, under <b class="ui">Portal sessions</b>. A grey dot and <b class="ui">Not signed in</b> mean the suite has not signed in yet this launch. A green dot and <b class="ui">Signed in</b> mean it has.</li>
+      <li><b class="ui">Sign in now</b>: click to sign in to the Support portal straight away. You are asked for your 6-digit code. If no sign-in is saved yet, the suite takes you to <b class="ui">Settings</b> first.</li>
+      <li><b class="ui">Reports portal</b> card: the same, for the Reports portal (no code needed).</li>
+      <li><b class="ui">Last run: never</b> or a date: when this tool last made a report on this PC. For Resource Matrix it shows the period you last looked at.</li>
+      <li><b class="ui">Open output</b>: opens the folder (or file) that this tool made, in Windows Explorer. It is grey until the tool has made something.</li>
+      <li><b class="ui">About</b>: opens a small box with the suite’s version and each tool’s version (Picture 6.2).</li>
+      <li><b class="ui">Help</b>: opens this guide as a PDF.</li>
+    </ol>
+  </figure>
+  <p>Further down, under <b class="ui">Apps</b>, there is one card per tool with a one-line description. At the bottom, <b class="ui">How it connects</b> is a little drawing: three tools point at the Support portal, and Report Downloader points at the Reports portal.</p>
+
+  <h2>Help</h2>
+  <p>Click <b class="ui">Help</b> at the top right. This guide opens in your PDF reader. (A copy is kept in your user folder so it opens quickly.) If you ever see <span class="msg">The user guide isn't included in this build yet.</span>, your copy of the suite is incomplete: ask for a fresh zip.</p>
+
+  <h2>About</h2>
+  <figure class="shot small">
+    <img src="screens/about.png" alt="The About box">
+    <figcaption><span class="fig-no">Picture 6.2</span>The About box</figcaption>
+    <ol class="legend">
+      <li>The version of the whole suite (<b>Version 2.0.0</b>). Tell IT this number when you ask for help.</li>
+      <li>Who made it.</li>
+      <li>The four tools inside, each with its own version number.</li>
+      <li><b class="ui">Security report</b>: opens a document explaining how the suite keeps your data and passwords safe. Click <b class="ui">Close</b> to shut the box.</li>
+    </ol>
+  </figure>
+</section>
+
+<!-- ======================================================================= 7 -->
+<section class="block" id="ch7">
+  <p class="chap-kicker">Chapter 7</p>
+  <h1>Incident Reports</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Incident Reports reads every incident from the Support portal and builds an Excel workbook and a web dashboard. The tab has two pages, shown as small tabs: <b class="ui">Run &amp; report</b> (where you make the report) and <b class="ui">Weights &amp; settings</b> (how it is worked out).</p>
+
+  <h2>The Run &amp; report page</h2>
+  <figure class="shot">
+    <img src="screens/incident-before.png" alt="Incident Reports before the first report">
+    <figcaption><span class="fig-no">Picture 7.1</span>Incident Reports, before the first report</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Incident Reports</b> tab. Click it to open this tool.</li>
+      <li><b class="ui">Run &amp; report</b>: the page where you make the report. It is the one that opens first.</li>
+      <li>The sign-in line. <b class="ui">Using saved portal credentials.</b> means your Support portal sign-in is set up in Settings and the run button works. If it says <span class="msg">No portal credentials found - open Settings to enter them.</span>, click the word <b>Settings</b> in that line and save your sign-in first.</li>
+      <li><b class="ui">Report scope</b>: how much the report covers. <b class="ui">All time</b> is everything. Or pick one <b class="ui">Year</b>, <b class="ui">Month</b> or <b class="ui">Day</b> from the list next to it. Before the very first run only <b class="ui">All time</b> works, and the hint says <b class="ui">Run a scrape first to scope by date.</b></li>
+      <li><b class="ui">Run scrape + report</b>: the main button. It reads every incident from the portal (the <b>scrape</b>), saves them on this PC, then builds the report.</li>
+      <li><b class="ui">Build report only</b>: makes the report again from what is already saved on this PC, without visiting the portal and without a code. Use it to change the scope or the weights quickly.</li>
+      <li>The bottom bar says <b class="ui">No report generated yet.</b> and the three Open buttons are grey, because nothing has been made yet.</li>
+    </ol>
+  </figure>
+  <div class="box tip"><span class="box-title">The scope only changes the report, never the reading</span>
+    The small hint under the scope says <b class="ui">Scopes the report and the Excel. Scraping always covers every incident.</b> The tool always reads every incident from the portal; the scope only decides which of them appear in the report.
+  </div>
+
+  <h3>Making a report, step by step</h3>
+  <ol class="steps">
+    <li>Click the <b class="ui">Incident Reports</b> tab, then <b class="ui">Run &amp; report</b>.</li>
+    <li>Under <b class="ui">Report scope</b>, leave <b class="ui">All time</b> ticked, or tick <b class="ui">Year</b>, <b class="ui">Month</b> or <b class="ui">Day</b> and choose one from its list.</li>
+    <li>Click the blue <b class="ui">Run scrape + report</b> button.</li>
+    <li>If you have not typed your code yet today, the <b class="ui">Two-factor verification</b> box opens. Type the code and click <b class="ui">Verify</b> (Chapter 5).</li>
+    <li>Wait. The status chip at the top right says <b class="ui">Running</b> and the bar fills up. The first full run can take several minutes; later runs are quicker because unchanged incidents are skipped.</li>
+    <li>When the chip says <b class="ui">Done</b>, click <b class="ui">Open dashboard</b> to see the report.</li>
+  </ol>
+
+  <figure class="shot">
+    <img src="screens/incident-running.png" alt="Incident Reports while a run is in progress">
+    <figcaption><span class="fig-no">Picture 7.2</span>Incident Reports while it works</figcaption>
+    <ol class="legend">
+      <li>The status chip. <b class="ui">Running</b> (brown) means it is working: please wait. The other states are <b class="ui">Idle</b> (grey, nothing happening), <b class="ui">Done</b> (green, finished well) and <b class="ui">Failed</b> (red, something went wrong; see the log and Chapter 12).</li>
+      <li>The run buttons are grey until the run finishes, so a second run cannot start by accident.</li>
+      <li>The progress bar fills up as incidents are read from the portal. Under it, a clock shows how long it has been going, such as <b>02:15 elapsed</b>.</li>
+      <li>The counts: how many incidents are <b>new</b> (seen for the first time), <b>updated</b> (something changed on the portal), <b>unchanged</b> (same as last time) and <b>failed</b> (could not be read). Before a run it reads <b class="ui">new 0 · updated 0 · unchanged 0 · failed 0</b>.</li>
+      <li><b class="ui">Live log</b>: one line per step, as it happens. Lines are coloured: green for new, brown for updated, grey for unchanged and red for failed. Scroll up to pause it. <b class="ui">Clear</b> empties the log (it does not delete anything else).</li>
+    </ol>
+  </figure>
+  <div class="box warn"><span class="box-title">Do not close the suite during a run</span>
+    While Incident Reports is running, the suite refuses to close and shows <span class="msg">A scrape/report run is still in progress. Please wait for it to finish before closing.</span> Wait for <b class="ui">Done</b> (or <b class="ui">Failed</b>), then close.
+  </div>
+
+  <figure class="shot">
+    <img src="screens/incident-after.png" alt="Incident Reports when the report is ready">
+    <figcaption><span class="fig-no">Picture 7.3</span>Incident Reports when the report is ready</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Done</b> (green) means the report is ready.</li>
+      <li>The log ends with a summary line (how many incidents were discovered, new, updated and failed) and names the files that were written.</li>
+      <li>The bottom bar now says <b class="ui">Last report:</b> followed by when it was made, how many incidents it holds, and its scope.</li>
+      <li><b class="ui">Open dashboard</b>: opens the interactive web page <code>report.html</code> in your web browser.</li>
+      <li><b class="ui">Open Excel</b>: opens the workbook <code>incidents.xlsx</code> in Excel.</li>
+      <li><b class="ui">Open folder</b>: opens the folder that holds everything the report made.</li>
+    </ol>
+  </figure>
+
+  <h3>Where the files go</h3>
+  <p>By default everything is saved in <span class="path">Documents\Contoso Reports\Incident Reports</span>. You can change this on <b class="ui">Weights &amp; settings</b> (<b class="ui">Output folder</b>). Each run replaces <code>report.html</code> and <code>incidents.xlsx</code> with fresh copies. A good old report is never lost if a new build fails part-way.</p>
+  <p>The <b class="ui">Settings</b> button at the top right of this page jumps to <b class="ui">Weights &amp; settings</b>.</p>
+
+  <h2>The dashboard (report.html)</h2>
+  <figure class="shot">
+    <img src="screens/incident-dashboard.png" alt="The incident dashboard in a web browser">
+    <figcaption><span class="fig-no">Picture 7.4</span>The incident dashboard</figcaption>
+    <ol class="legend">
+      <li>The report’s name, when it was made, and <b>INTERNAL ONLY</b>: it holds staff names, so do not send it outside Contoso.</li>
+      <li>Year chips: click a year (or a month or day under it) to narrow every number on the page to incidents <b>created</b> in that period. Click the first chip to see everything again.</li>
+      <li>Jump links: click one to scroll straight to that part of the report.</li>
+      <li>The big numbers (tiles): total incidents, how many are open and closed, and more.</li>
+      <li>Charts: how many incidents are in each state, followed further down by trends, categories, severities, fault reasons, clients, people and the backlog.</li>
+    </ol>
+  </figure>
+  <p>Each section opens and closes when you click its heading. Near the end, a section called <b>How to read this report</b> repeats the weights that were used for this exact report.</p>
+
+  <h2>The Excel workbook (incidents.xlsx)</h2>
+  <figure class="shot">
+    <img src="screens/incident-excel.png" alt="The incident workbook open in Excel">
+    <figcaption><span class="fig-no">Picture 7.5</span>The incident Excel workbook</figcaption>
+    <ol class="legend">
+      <li><b>Raw Incidents</b>: one row per incident. The other sheets are listed as tabs along the bottom of Excel.</li>
+      <li>Each incident’s number.</li>
+      <li>Its status, for example Closed, Review or Created.</li>
+      <li>When it was opened (created).</li>
+      <li>Names, clients and descriptions are blurred in this picture. Your workbook shows them.</li>
+    </ol>
+  </figure>
+  <table class="grid">
+    <thead><tr><th style="width:24%">Sheet</th><th>What is on it</th></tr></thead>
+    <tr><td class="k">Cover</td><td>What the workbook is, when it was made and with which version.</td></tr>
+    <tr><td class="k">Raw Incidents</td><td>One row per incident, with a filter on every column.</td></tr>
+    <tr><td class="k">Narrative Details</td><td>The long text fields: description, initial review, resolution.</td></tr>
+    <tr><td class="k">Fault Details</td><td>One row per person marked at fault on an incident, with the reason and comment.</td></tr>
+    <tr><td class="k">People</td><td>Creators, resolvers, effort scores and troublemakers (explained below).</td></tr>
+    <tr><td class="k">Trends</td><td>Counts by category, severity, discovered by, fault reason and client.</td></tr>
+    <tr><td class="k">Backlog</td><td>Open incidents, oldest first, with their age in days.</td></tr>
+    <tr><td class="k">Weekly, Monthly, Yearly</td><td>Incidents opened per week, month and year.</td></tr>
+    <tr><td class="k">Sentiment</td><td>The tone score of each incident’s text.</td></tr>
+    <tr><td class="k">Methodology</td><td>The exact weights and rules used for this workbook.</td></tr>
+    <tr><td class="k">Change Log</td><td>What changed on the portal since the previous run: which field, old value, new value.</td></tr>
+  </table>
+
+  <h2>What each measure means</h2>
+  <p>These are exactly the rules the tool uses. Nothing is guessed.</p>
+
+  <h3>Top resolvers</h3>
+  <p>A <b>resolver</b> is the person who fixed an incident. For every incident whose status is <b>Closed</b>, the tool credits the person in <b>Assigned To</b> (or, if that is empty, <b>Updated By</b>). <b>Top resolvers</b> lists people by how many Closed incidents they resolved.</p>
+
+  <h3>Troublemakers (marked at fault)</h3>
+  <p>On the portal, each incident has a fault table that can mark a person at fault, with a <b>reason</b>. Every time a person is marked at fault, the tool adds the reason’s <b>weight</b> to their score. <b>Negligence</b> has a weight of <b>3.0</b> by default. Any reason that is not listed in the weights table counts as <b>1.0</b>. People are ranked by this weighted score, then by the number of marks.</p>
+  <div class="box example"><span class="box-title">Tiny example</span>
+    Sam is marked at fault three times: once for Negligence and twice for Oversight. Score = 3.0 + 1.0 + 1.0 = <b>5.0</b> (3 marks). Alex is marked four times for Oversight: score = <b>4.0</b> (4 marks). Sam ranks above Alex, because one Negligence counts as three ordinary marks.
+  </div>
+
+  <h3>Effort score (positive contributors)</h3>
+  <p>The effort score highlights people doing good resolution work. It only looks at <b>Closed</b> incidents and their resolvers. It mixes three parts:</p>
+  <table class="grid">
+    <thead><tr><th style="width:17%">Part</th><th style="width:12%">Weight</th><th>What it measures</th></tr></thead>
+    <tr><td class="k">quality</td><td>0.45</td><td>How well the fix is written up. For each incident: the length of the “Resolution / Immediate Actions” text (full marks at 300 characters or more), boosted when that text reads positively. Added up per person.</td></tr>
+    <tr><td class="k">volume</td><td>0.25</td><td>How many Closed incidents the person resolved.</td></tr>
+    <tr><td class="k">recurrence</td><td>0.30</td><td>How rarely the person appears in fault tables. Fewer fault marks score higher.</td></tr>
+  </table>
+  <p>Each part is turned into a 0-to-1 scale across the people in the report (the lowest person gets 0, the highest gets 1). Then the parts are combined using the weights and turned into a score from <b>0 to 100</b>. The weights do not need to add up to 1. Because the scale is relative, a score shows how someone compares with the others <b>in the chosen period</b>, not an absolute grade.</p>
+  <div class="box example"><span class="box-title">Tiny example (two resolvers)</span>
+    Priya resolved 10 Closed incidents with long, positive write-ups but has 2 fault marks. Omar resolved 4, with short write-ups, and has no fault marks. Priya is highest on quality and volume (1 and 1) and lowest on recurrence (0). Omar is the opposite (0, 0 and 1).<br>
+    Priya = (0.45×1 + 0.25×1 + 0.30×0) ÷ 1.00 × 100 = <b>70</b>. &nbsp; Omar = (0.30×1) ÷ 1.00 × 100 = <b>30</b>.
+  </div>
+
+  <h3>Sentiment</h3>
+  <p>Sentiment is the <b>tone</b> of an incident’s text, scored offline from <b>-1</b> (very negative) to <b>+1</b> (very positive). Words like resolved, improved, great and quick push it up; words like broken, delayed, failed and negligence push it down. ALL-CAPS and “!” add emphasis. Four text fields are scored and combined with these weights:</p>
+  <table class="grid">
+    <thead><tr><th style="width:34%">Field</th><th style="width:12%">Weight</th><th>Notes</th></tr></thead>
+    <tr><td class="k">Description</td><td>0.25</td><td>The original problem. Usually the most negative field.</td></tr>
+    <tr><td class="k">Initial review results</td><td>0.20</td><td>The reviewer’s first look.</td></tr>
+    <tr><td class="k">Resolution / immediate actions</td><td>0.45</td><td>What was done to fix it. Usually the most positive field, so it has the highest weight.</td></tr>
+    <tr><td class="k">Comments (fault table)</td><td>0.10</td><td>The comments in the incident’s fault table.</td></tr>
+  </table>
+  <p>An empty field is skipped and the other weights are rebalanced. The final score is called <b>positive</b> at +0.05 or above, <b>negative</b> at -0.05 or below, and <b>neutral</b> in between.</p>
+  <div class="box example"><span class="box-title">Tiny example</span>
+    Description scores -0.6 and Resolution scores +0.8. The other two fields are empty, so only 0.25 and 0.45 count. Overall = (-0.6×0.25 + 0.8×0.45) ÷ (0.25 + 0.45) = 0.21 ÷ 0.70 = <b>+0.30</b>, which is <b>positive</b>.
+  </div>
+
+  <h3>Backlog and age</h3>
+  <p>The portal does not record when an incident was closed, so “how long it took to fix” cannot be known and is not reported. Instead, an incident is <b>open</b> when it has a status that is not <b>Closed</b>. Its <b>age</b> is today’s date minus its created date, in days. The backlog groups open incidents by category, severity, assignee and client, and lists the oldest ones first.</p>
+  <div class="box example"><span class="box-title">Tiny example</span>
+    An incident created on 1 September with status Review, viewed on 15 October, is open and <b>44 days</b> old. When you filter the dashboard to an earlier month, ages are still counted up to <b>today</b>.
+  </div>
+
+  <h2>The Weights &amp; settings page</h2>
+  <figure class="shot">
+    <img src="screens/incident-settings.png" alt="Incident Reports, Weights and settings">
+    <figcaption><span class="fig-no">Picture 7.6</span>Incident Reports, Weights &amp; settings</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Weights &amp; settings</b>: how the report is worked out. The note at the top reminds you that <b class="ui">Portal sign-in is set in Settings → Support portal.</b></li>
+      <li><b class="ui">Output folder</b>: where reports are saved (blurred here). Click <b class="ui">Browse…</b> to pick a different folder.</li>
+      <li><b class="ui">Workers</b>: how many portal pages are read at the same time (1 to 10, normally 4). Leave it as it is unless you are told otherwise.</li>
+      <li><b class="ui">Pseudonymize client names in outputs</b>: tick this to replace real client names with made-up labels in the dashboard and workbook. Use it when a report is going to people who should not see client names. It also writes a small key file (in a <code>state</code> folder inside the output folder) that turns the labels back into real names: never send that file with the report.</li>
+      <li><b class="ui">Open last report on startup</b>: tick this to open the last dashboard automatically each time the suite starts.</li>
+      <li><b class="ui">Save</b>: click it after you change anything on this page. Nothing changes until you do.</li>
+    </ol>
+  </figure>
+  <h3>Analysis weights</h3>
+  <p>Scroll down to the <b class="ui">Analysis weights</b> box:</p>
+  <ul>
+    <li>Three effort weights (quality, volume, recurrence) and four sentiment weights (description, initial review, resolution, comments). Each is a number from 0.00 to 1.00.</li>
+    <li>Each has a small <b>?</b> button (<b class="ui">Explain this weight</b>). Click it for a plain explanation of that weight.</li>
+    <li><b>Fault reason weights</b>: a table with <b class="ui">Reason</b> and <b class="ui">Weight</b>. Click <b class="ui">Add reason</b> to add a row; type the reason <b>exactly</b> as the portal spells it (for example Negligence) and its weight. Click a row and then <b class="ui">Remove selected</b> to delete it.</li>
+    <li>Click <b class="ui">Save</b>. Then go back to <b class="ui">Run &amp; report</b> and click <b class="ui">Build report only</b> to see the effect, without visiting the portal.</li>
+  </ul>
+</section>
+
+<!-- ======================================================================= 8 -->
+<section class="block" id="ch8">
+  <p class="chap-kicker">Chapter 8</p>
+  <h1>Resource Matrix</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Resource Matrix shows, for one month, how many hours each person and department could work, how many they worked, and how many were planned. It has two small tabs: <b class="ui">Matrix</b> (the table) and <b class="ui">Roster</b> (who is counted).</p>
+  <div class="box tip"><span class="box-title">It refreshes by itself the first time you open it</span>
+    Each time you start the suite, the <b>first</b> time you click the <b class="ui">Resource Matrix</b> tab it downloads the newest numbers from the Support portal by itself. If you have not typed your code yet today, the code box appears. A small window called <b class="ui">Refreshing from the portal</b> shows each step. Let it finish.
+  </div>
+
+  <h2>The Matrix</h2>
+  <figure class="shot">
+    <img src="screens/rmx-matrix.png" alt="The Resource Matrix table">
+    <figcaption><span class="fig-no">Picture 8.1</span>Resource Matrix</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Resource Matrix</b> tab.</li>
+      <li><b class="ui">Month:</b> pick a month from the list (newest at the top; the next three months are offered too, for planning). Next to it, choose <b class="ui">Whole month</b> or <b class="ui">Month so far</b> (only the days that have already happened). Tick <b class="ui">Custom dates</b> to type your own <b class="ui">From</b> and <b class="ui">To</b> dates instead.</li>
+      <li><b class="ui">Refresh from portal</b>: downloads the newest holidays, leave, user list and reports from the Support portal (asks for your code if needed), then redraws the table. Next to it, <b class="ui">Reload exports</b> re-reads the files already downloaded, without visiting the portal.</li>
+      <li><b class="ui">Save as PDF…</b>: saves a printable copy of the table for the period you are looking at.</li>
+      <li>The colour key. Red is behind (under 80%), amber is over capacity (over 110%), plain black is as expected, blue numbers can be clicked, grey italic means there is no figure (see below).</li>
+      <li>A department row. Click the small arrow at its left to show its people (blurred in this picture). The bottom row, <b>All departments</b>, is the whole company.</li>
+      <li>The status line: a short note about what you are looking at (blurred in this picture): the period, how capacity was counted, how many people are included and how many have no sprint plan.</li>
+    </ol>
+  </figure>
+
+  <h3>The columns</h3>
+  <p>Each column heading shows its name and, under it, what it equals. Hover the mouse over a heading for a longer explanation.</p>
+  <table class="grid">
+    <thead><tr><th style="width:21%">Column</th><th style="width:22%">Equals</th><th>In plain words</th></tr></thead>
+    <tr><td class="k">Available Capacity</td><td>net days × 7h</td><td>The hours this person could work. Net days = weekdays in the period, minus public holidays (the Offshore holiday calendar), minus days this person was on leave. Times a 7-hour day; a 5-day week is assumed. For <b class="ui">Month so far</b>, only days that have already happened count.</td></tr>
+    <tr><td class="k">Hours Burned</td><td>Σ ticket hours</td><td>Every hour this person booked against tickets in the month. Every “worked” percentage below uses this number.</td></tr>
+    <tr><td class="k">Utilisation</td><td>Burned ÷ Capacity</td><td>How much of the available time was worked. Below 100% = fewer hours worked than the period allowed; above 100% = more.</td></tr>
+    <tr><td class="k">Planned in Sprints</td><td>sprint allocation</td><td>The hours promised for this person in sprints, exactly as the portal’s resource sheet records them.</td></tr>
+    <tr><td class="k">Load</td><td>Planned ÷ Capacity</td><td>How full the plan is. Above 100% = more work was promised than there are hours; below 100% = there is unplanned time.</td></tr>
+    <tr><td class="k">Sprint Accuracy</td><td>Planned ÷ Burned</td><td>How well the plan matched the work. Around 100% or above is good. Below 70% is flagged red: far more was worked than was planned. A department only counts people who actually had a plan.</td></tr>
+    <tr><td class="k">Sprinted Work</td><td>burned in sprints</td><td>Hours on tickets that were in a sprint.</td></tr>
+    <tr><td class="k">Unplanned Work</td><td>non-sprint hours</td><td>Hours on tickets that were in no sprint. Sprinted Work + Unplanned Work = Hours Burned.</td></tr>
+    <tr><td class="k">Unplanned Share</td><td>Unplanned ÷ Burned</td><td>How much of the work was unplanned. A high figure means most of the work had not been planned.</td></tr>
+  </table>
+  <div class="box example"><span class="box-title">Tiny example</span>
+    October 2026 has 22 weekdays. Mia has 1 Offshore public holiday and 2 days of leave. <b>Capacity</b> = (22 − 1 − 2) × 7 = <b>133h</b>.<br>
+    She burned 120h: <b>Utilisation</b> = 120 ÷ 133 = <b>90.2%</b> (black: as expected).<br>
+    160h were planned for her: <b>Load</b> = 160 ÷ 133 = <b class="ink-amber">120.3%</b> (amber: over capacity).<br>
+    <b>Sprint Accuracy</b> = 160 ÷ 120 = <b>133.3%</b> (black: fine, because only below 70% is flagged).
+  </div>
+  <p>A department’s percentages come from its <b>added-up hours</b>, not from averaging people’s percentages. So a part-timer does not count as much as a full-timer.</p>
+
+  <h3>What the colours mean</h3>
+  <table class="grid">
+    <thead><tr><th style="width:36%">You see</th><th>It means</th></tr></thead>
+    <tr><td><span class="ink-red">under 80% — behind</span></td><td>Utilisation or Load below 80%. Also Sprint Accuracy below 70%.</td></tr>
+    <tr><td>80–110% — as expected (plain black)</td><td>Normal. There is deliberately no green, so the problems stand out.</td></tr>
+    <tr><td><span class="ink-amber">over 110% — above capacity</span></td><td>Utilisation or Load above 110%.</td></tr>
+    <tr><td><span class="ink-blue">Blue numbers open a breakdown</span></td><td>On a person’s row, the <b class="ui">Planned in Sprints</b> and <b class="ui">Hours Burned</b> numbers are blue. Click one to open a new small tab listing every ticket behind that number (named “Sprint plan: …” or “Burned: …”). Close it with the × on its tab.</td></tr>
+    <tr><td><span class="ink-grey">Grey italic</span></td><td>There is no figure, and the cell says why: <b class="ui">No plan / burn</b> (no sprint plan was recorded, or nothing was burned), <b class="ui">No capacity</b> (no working days in the period) or <b class="ui">Nothing burned</b>. This is never shown as “0%”, because that would wrongly suggest a plan was missed.</td></tr>
+  </table>
+
+  <h2>The Roster: choosing who is counted</h2>
+  <figure class="shot">
+    <img src="screens/rmx-roster.png" alt="The Resource Matrix roster">
+    <figcaption><span class="fig-no">Picture 8.2</span>Resource Matrix, Roster</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Roster</b>: the small tab where you choose who is counted.</li>
+      <li>The summary line, for example “The report covers 39 of 57 people.” It reminds you that unticking someone removes them from every figure, including the department and company totals.</li>
+      <li>The filter box (<b class="ui">Filter by name or department…</b>): type part of a name to find someone quickly. Filtering only hides rows; it never changes a tick.</li>
+      <li>Departments with their people (blurred). Untick a person to leave them out; tick them to put them back. <b class="ui">Select all</b> and <b class="ui">Select none</b> tick or untick everyone shown.</li>
+    </ol>
+  </figure>
+  <ul>
+    <li>Your ticks are saved straight away. They are still there next time.</li>
+    <li>Someone new on the portal is added and ticked automatically, and the status line says so.</li>
+    <li>Someone who has left stays on the list in grey, so your choice is not lost.</li>
+  </ul>
+
+  <h2>Saving the matrix as a PDF</h2>
+  <ol class="steps">
+    <li>Pick the period you want with <b class="ui">Month:</b> and <b class="ui">Whole month</b> / <b class="ui">Month so far</b>.</li>
+    <li>Click <b class="ui">Save as PDF…</b>.</li>
+    <li>A save window opens in your Documents folder, with a name like <code>Resource Matrix - October 2026 (whole month).pdf</code>. Change the name or folder if you like, then click <b class="win">Save</b>.</li>
+    <li>A box says how many pages were saved. Click <b class="ui">Open PDF</b> to look at it, or <b class="win">Close</b>.</li>
+  </ol>
+  <p>The PDF shows every ticked department fully opened, on Letter-size landscape pages. People you unticked on the Roster are not in it.</p>
+
+  <h2>Refresh from portal, in detail</h2>
+  <ol class="steps">
+    <li>Click <b class="ui">Refresh from portal</b>.</li>
+    <li>Type your 6-digit code if asked.</li>
+    <li>The <b class="ui">Refreshing from the portal</b> window shows each step: signing in, reading holidays, leave and the user list, then downloading the reports.</li>
+    <li>At the end a box called <b class="ui">Refresh complete</b> lists what was fetched (holidays, leave records, people, reports). If it says some things need a look, read the list it shows.</li>
+  </ol>
+  <p>Refreshing is what makes Capacity correct: it reads the real Offshore holiday calendar and everyone’s leave. Without it, the tool falls back to the day counts in the portal’s own export and says so in the status line.</p>
+</section>
+
+<!-- ======================================================================= 9 -->
+<section class="block" id="ch9">
+  <p class="chap-kicker">Chapter 9</p>
+  <h1>Weekly Time Ledger</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Weekly Time Ledger builds the weekly <b>General Report</b>: who logged how many hours, against what was expected. Inside the tab there is a <b class="ui">File</b> menu and three small tabs: <b class="ui">Home</b> (make the report), <b class="ui">Rules</b> (how it is counted) and <b class="ui">Email</b> (who gets it).</p>
+  <div class="box tip"><span class="box-title">No more automatic weekly schedule</span>
+    The old app could send the report by itself each week. That scheduler has been removed. To send the report, make it and click <b class="ui">Email report</b> (see “Saving and emailing” below).
+  </div>
+
+  <h2>Before a run</h2>
+  <figure class="shot">
+    <img src="screens/wtr-before.png" alt="Weekly Time Ledger before a run">
+    <figcaption><span class="fig-no">Picture 9.1</span>Weekly Time Ledger, before a run</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Weekly Time Ledger</b> tab.</li>
+      <li><b class="ui">Week:</b> pick the week. Click the little arrow for a calendar and click any day; the tool uses the Monday of that week. Next to it, the tool lists the four weeks it will read: the chosen week plus the three before it (for example “Pulling (2026): 10-05 to 10-10 · 09-28 to 10-03 · …”).</li>
+      <li><b class="ui">Last complete week</b>: one click to choose last week (the most recent full week).</li>
+      <li><b class="ui">Run report</b>: reads the chosen weeks from the portal and builds the report. It asks for your code if you have not typed one yet today.</li>
+      <li><b class="ui">People</b>: tick who goes in the report, grouped by department (names blurred). The line at the top says how many are selected. Type in <b class="ui">Filter by name…</b> to find someone. The <b class="ui">Selected</b> column shows “4 of 8” and so on per department.</li>
+      <li>The results area. It says <b class="ui">No report yet — run a pull to see the preview.</b> until you run a report.</li>
+    </ol>
+  </figure>
+
+  <h3>Making the report, step by step</h3>
+  <ol class="steps">
+    <li>Click the <b class="ui">Weekly Time Ledger</b> tab. Make sure the small <b class="ui">Home</b> tab is open.</li>
+    <li>Click <b class="ui">Last complete week</b>, or choose a week in <b class="ui">Week:</b>.</li>
+    <li>On <b class="ui">People</b>, check that the right people are ticked. (At least one must be ticked.)</li>
+    <li>Click <b class="ui">Save roster &amp; selection</b> if you changed any ticks, so they are remembered. The note next to it changes from <b class="ui">unsaved changes</b> to “saved” and the time.</li>
+    <li>Click the blue <b class="ui">Run report</b> button.</li>
+    <li>Type your 6-digit code if the box appears.</li>
+    <li>Wait for the progress bar to finish. The log under it says <b>Done.</b> and how many <b>deviations</b> (things to check) were found.</li>
+    <li>Look at the results, then save or email them.</li>
+  </ol>
+
+  <figure class="shot">
+    <img src="screens/wtr-running.png" alt="Weekly Time Ledger while a run is in progress">
+    <figcaption><span class="fig-no">Picture 9.2</span>Weekly Time Ledger while it works</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Run report</b> is grey while it works, so it cannot be started twice.</li>
+      <li>The progress bar shows how far it has got. It is hidden when nothing is running.</li>
+      <li>The log: each step is written here, like “[2/4] …”. It never contains your password, so you can copy it into a support request.</li>
+    </ol>
+  </figure>
+
+  <h2>Reading the results</h2>
+  <figure class="shot">
+    <img src="screens/wtr-after.png" alt="Weekly Time Ledger with a finished report">
+    <figcaption><span class="fig-no">Picture 9.3</span>Weekly Time Ledger with a report</figcaption>
+    <ol class="legend">
+      <li>The weeks this report covers.</li>
+      <li><b class="ui">Total hours</b>: all hours logged by the selected people in the week.</li>
+      <li><b class="ui">Billable</b>: hours marked billable, meaning time charged to clients.</li>
+      <li><b class="ui">Non-billable</b>: everything else (internal work, meetings, training…).</li>
+      <li>The <b class="ui">Members</b> table: one row per person (blurred), with the same columns as the General Report (explained below). Use <b class="ui">Department:</b> above it to show one department. Under it, <b class="ui">Deviations</b> lists everything the tool wants a human to check, with <b class="ui">Kind</b>, <b class="ui">Subject</b> and <b class="ui">Detail</b>.</li>
+      <li><b class="ui">Save Excel</b>: saves the full workbook (.xlsx).</li>
+      <li><b class="ui">Save PDF</b>: saves a printable PDF of the report.</li>
+      <li><b class="ui">Email report</b>: emails the Excel and the PDF through your Outlook.</li>
+    </ol>
+  </figure>
+  <div class="box tip"><span class="box-title">The last report is kept</span>
+    When you start the suite, the tab shows the last report you made, so you can save or email it again without running it. Click <b class="ui">Run report</b> to refresh it from the portal.
+  </div>
+
+  <h3>Departments, Billable review and “Focus a table”</h3>
+  <figure class="shot">
+    <img src="screens/wtr-departments.png" alt="The Departments table">
+    <figcaption><span class="fig-no">Picture 9.4</span>Weekly Time Ledger, Departments</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Departments</b>: totals for each team.</li>
+      <li>One row per department plus a company total: <b class="ui">Team Count</b>, <b class="ui">Grand Total</b> hours, <b class="ui">Per-head Average</b>, <b class="ui">Billable</b>, <b class="ui">Non-Billable</b> and <b class="ui">Billable %</b>.</li>
+      <li><b class="ui">Focus a table:</b> click <b class="ui">Members</b>, <b class="ui">Departments</b>, <b class="ui">Deviations</b> or <b class="ui">Billable review</b> to open that table in its own big tab, using the whole window. Close it with the ✕ on its tab.</li>
+    </ol>
+  </figure>
+  <p><b class="ui">Billable review</b> lists internal (Contoso) hours that were logged as non-billable but may really be client work. Each row is a prompt to check, not a conclusion. Its <b>Signal</b> column says why the row was picked, for example <b class="ui">Large entry on a client's ticket</b>, <b class="ui">Most of the week on one ticket</b> or <b class="ui">Single entry over 2.5h</b>. Click <b class="ui">Export this table to Excel</b> to save it.</p>
+
+  <h2>People and Roster</h2>
+  <figure class="shot">
+    <img src="screens/wtr-roster.png" alt="The Weekly Time Ledger roster editor">
+    <figcaption><span class="fig-no">Picture 9.5</span>Weekly Time Ledger, Roster</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Roster</b>: everyone the report knows about.</li>
+      <li>The table (blurred): each person’s username, display name, department, other usernames they appear under (aliases) and whether they are included. Double-click a cell to change it, for example to move someone to another department.</li>
+      <li><b class="ui">Save roster &amp; selection</b>: click it to save your changes. Changes are also saved automatically when you close the suite.</li>
+    </ol>
+  </figure>
+
+  <h2>Saving and emailing</h2>
+  <h3>Save Excel and Save PDF</h3>
+  <ol class="steps">
+    <li>Click <b class="ui">Save Excel</b> (or <b class="ui">Save PDF</b>). The same commands are in the <b class="ui">File</b> menu as <b class="ui">Save workbook…</b> and <b class="ui">Save PDF…</b>.</li>
+    <li>A save window suggests a folder and name, for example <span class="path">Documents\Contoso Reports\Weekly Time Ledger\October 2026\October 5 - 10\Contoso Time Ledger 10-05 to 10-10.xlsx</span>.</li>
+    <li>Click <b class="win">Save</b>. The log says <b>Saved</b> and the file name.</li>
+  </ol>
+  <figure class="shot">
+    <img src="screens/wtr-report-pdf.png" alt="A page of the Weekly Time Ledger PDF">
+    <figcaption><span class="fig-no">Picture 9.6</span>A Weekly Time Ledger report page (PDF)</figcaption>
+    <ol class="legend">
+      <li>The title: the week, and how many people and departments are in the report.</li>
+      <li>The summary: total, billable and non-billable hours.</li>
+      <li>Blue rows are departments, with their totals.</li>
+      <li>White rows are people (blurred here). A pink row means the person’s average daily hours are below the red-flag threshold (6.90 by default): a real shortfall. A pale yellow row means they cleared that threshold but are still short of a standard 7-hour day.</li>
+    </ol>
+  </figure>
+
+  <h3>Email report and the Email tab</h3>
+  <figure class="shot">
+    <img src="screens/wtr-email.png" alt="The Email tab">
+    <figcaption><span class="fig-no">Picture 9.7</span>Weekly Time Ledger, Email</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Email</b>: the email settings. Changes here are saved as you type.</li>
+      <li><b class="ui">Send as</b>: leave it empty to send from your own Outlook account (blurred here). <b class="ui">Subject</b>: leave it empty for the normal subject, “Contoso Weekly Time Ledger — ” and the week.</li>
+      <li><b class="ui">Test recipients</b>: the email addresses that receive the report (blurred), one per line. Both <b class="ui">Send a test email now</b> and the <b class="ui">Email report</b> button on <b class="ui">Home</b> send to these addresses.</li>
+      <li><b class="ui">Send a test email now</b>: sends the current report to the addresses above straight away. It is grey until a report exists.</li>
+      <li><b class="ui">Validate setup</b>: checks that every address contains @ and that Outlook can be started (it makes a draft and deletes it, sending nothing). The results appear next to <b class="ui">Checks</b> as OK or FAIL lines.</li>
+    </ol>
+  </figure>
+  <ol class="steps">
+    <li>Make sure Outlook is open and signed in on this PC.</li>
+    <li>On the <b class="ui">Email</b> tab, type the addresses in <b class="ui">Test recipients</b>, one per line. Click <b class="ui">Validate setup</b> once to check.</li>
+    <li>Go back to <b class="ui">Home</b>, make the report, and click <b class="ui">Email report</b>.</li>
+    <li>A box says <b>Sent</b> and how many people it went to. The email has the Excel and PDF attached and a short summary in the text.</li>
+  </ol>
+
+  <h2>Rules: how the hours are counted</h2>
+  <figure class="shot">
+    <img src="screens/wtr-rules.png" alt="The Rules tab">
+    <figcaption><span class="fig-no">Picture 9.8</span>Weekly Time Ledger, Rules</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Rules</b>: how hours are counted.</li>
+      <li><b class="ui">Home</b>: click to go back to the report.</li>
+      <li><b class="ui">Email</b>: who gets the report.</li>
+      <li>The four numbers behind every figure: <b class="ui">Regular days baseline</b> (4.86), <b class="ui">Standard hours per day</b> (7.00), <b class="ui">Half-day weight</b> (0.50) and <b class="ui">Red-flag threshold (hours)</b> (6.90). Change them only if you are told to. The values used are stamped into every workbook.</li>
+      <li><b class="ui">Flag thresholds</b>: what the colours in the report mean, with the actual numbers. Further down, <b class="ui">Weight of a leave</b> shows how many days each kind of leave removes, and <b class="ui">Public holidays</b> lists the holidays near today.</li>
+    </ol>
+  </figure>
+
+  <h2>The General Report, column by column</h2>
+  <p>The main sheet of the workbook is called <b>General Report</b>. Each department has a blue row with its totals, followed by one row per person. The last row is the <b>Grand Total</b>. Row 1 has group titles: <b class="ui">TIME OBSERVATION</b>, <b class="ui">Average hours per expect work Day PAST 4 WEEKS</b>, <b class="ui">BILLABLE SPLIT</b> and <b class="ui">PUNCTUALITY</b>.</p>
+  <table class="grid">
+    <thead><tr><th style="width:5%">Col</th><th style="width:30%">Heading</th><th>What it means</th></tr></thead>
+    <tr><td class="k">A</td><td><b class="ui">Row Labels</b></td><td>The department name (on blue rows) or the person’s username.</td></tr>
+    <tr><td class="k">B–G</td><td>The six dates, Monday to Saturday</td><td>Hours logged on each day. A pale yellow cell with brown text marks leave on that day (ON LEAVE, HALF DAY, SICK…). Any hours logged that day are kept, and a note on the cell says what leave was recorded.</td></tr>
+    <tr><td class="k">H</td><td><b class="ui">Grand Total</b></td><td>All hours in the week (B to G added up).</td></tr>
+    <tr><td class="k">I</td><td><b class="ui">Total Work days this week</b></td><td>The working days in the week: the <b>Regular days baseline</b> (4.86) minus public holidays in your locations.</td></tr>
+    <tr><td class="k">J</td><td><b class="ui">Approved Absent days for the Week</b></td><td>Days of approved absence. A full day of leave, absence or sickness counts 1; a half day counts 0.5; LateIn/EarlyOut counts 0. Any unknown leave type counts as a full day and is listed as a deviation.</td></tr>
+    <tr><td class="k">K</td><td><b class="ui">Expected Work Days for the Week</b></td><td>I minus J, never below zero.</td></tr>
+    <tr><td class="k">L</td><td><b class="ui">Expected Hours for the Week</b></td><td>K × 7 (the standard hours per day).</td></tr>
+    <tr><td class="k">M</td><td><b class="ui">Actual Hours put in this Week</b></td><td>The six day columns added up again, so the sheet proves its own total.</td></tr>
+    <tr><td class="k">N</td><td><b class="ui">Difference</b></td><td>Actual minus expected. Positive (+2.40) is more than expected; negative is short, and turns red.</td></tr>
+    <tr><td class="k">O</td><td><b class="ui">Average Daily Recorded Hours</b></td><td>H ÷ K: hours per expected work day. <b>N/A</b> when there were no expected days (for example a whole week of leave). On a department row it is the sum of its people’s averages.</td></tr>
+    <tr><td class="k">P</td><td><b class="ui">Ave Daily Hour per Team</b></td><td>Department rows only: the department’s O divided by its Team Count (V), so the team’s average per person.</td></tr>
+    <tr><td class="k">Q–S</td><td>The three previous weeks</td><td>The person’s average daily hours in each of the three weeks before this one (the headings are those weeks’ dates). N/A where there is no figure.</td></tr>
+    <tr><td class="k">T</td><td><b class="ui">Number of Non Compliant weeks in Past 4 weeks</b></td><td>How many of the four weeks (this one and Q–S) had an average below the standard 7.00 hours. Blank when it is zero.</td></tr>
+    <tr><td class="k">U</td><td><b class="ui">Average Actual Hours in the past 4 weeks</b></td><td>The average of those four weekly averages. Only filled in when T is above zero.</td></tr>
+    <tr><td class="k">V</td><td><b class="ui">Team Count</b></td><td>Department rows: how many people have a number (not N/A) in O.</td></tr>
+    <tr><td class="k">W</td><td><b class="ui">Billable Hours</b></td><td>Hours marked billable on the portal.</td></tr>
+    <tr><td class="k">X</td><td><b class="ui">Non-Billable Hours</b></td><td>All other hours.</td></tr>
+    <tr><td class="k">Y</td><td><b class="ui">Number of LateIn/EarlyOut this Week</b></td><td>How many days this week have a LateIn/EarlyOut record. Being late does not reduce the expected hours; it is just counted here. Blank when zero.</td></tr>
+  </table>
+  <div class="box example"><span class="box-title">Tiny example</span>
+    A normal week: I = 4.86. Lee had a half day off: J = 0.5, so K = 4.36 and L = 4.36 × 7 = 30.52. Lee logged 29.00 hours (M). N = 29.00 − 30.52 = <span class="sw red">-1.52</span>. O = 29.00 ÷ 4.36 = <span class="sw red">6.65</span>, below 6.90, so it is red. With 30.30 hours instead, O would be 6.95: <span class="sw amber">amber</span>, because it clears 6.90 but not 7.00.
+  </div>
+
+  <h3>Every colour in the General Report</h3>
+  <table class="grid">
+    <thead><tr><th style="width:27%">Colour</th><th style="width:22%">Where</th><th>Means</th></tr></thead>
+    <tr><td><span class="sw head">Blue, white text</span></td><td>Heading row</td><td>Column headings.</td></tr>
+    <tr><td><span class="sw dept">Light blue</span></td><td>Department rows</td><td>A department and its totals. Each department is boxed with its people.</td></tr>
+    <tr><td><span class="sw total">Darker blue</span></td><td>Last row</td><td>The Grand Total for everyone.</td></tr>
+    <tr><td><span class="sw amber">Pale yellow, brown text</span></td><td>Day columns B–G</td><td>Leave was recorded on that day.</td></tr>
+    <tr><td><span class="sw red">Pink, dark red text</span></td><td>O (average)</td><td>Red flag: average below the <b>Red-flag threshold</b> (6.90). A real shortfall.</td></tr>
+    <tr><td><span class="sw amber">Pale yellow, brown text</span></td><td>O (average)</td><td>Amber: 6.90 up to (not including) 7.00. Close, but short of a standard day.</td></tr>
+    <tr><td>No colour</td><td>O (average)</td><td>Clean: 7.00 or more.</td></tr>
+    <tr><td><span class="sw red">Pink, dark red text</span></td><td>N (Difference)</td><td>Below zero: fewer hours than expected. Exactly zero is not flagged.</td></tr>
+    <tr><td><span class="sw red">Pink, dark red text</span></td><td>Q–S (past weeks)</td><td>That week’s average was below 7.00.</td></tr>
+    <tr><td><span class="sw amber">Pale yellow, brown text</span></td><td>T</td><td>2 non-compliant weeks out of the last 4.</td></tr>
+    <tr><td><span class="sw strong">Strong red, bold</span></td><td>T</td><td>3 or 4 non-compliant weeks out of the last 4: a pattern to talk about.</td></tr>
+  </table>
+  <h3>The other sheets in the workbook</h3>
+  <table class="grid">
+    <thead><tr><th style="width:22%">Sheet</th><th>What is on it</th></tr></thead>
+    <tr><td class="k">Flags</td><td>Every coloured cell, with the reason in words, for example “Fewer hours than expected: 29.00 h logged against 30.52 h expected”.</td></tr>
+    <tr><td class="k">Validation</td><td>The rules (the four numbers) that produced this workbook, and checks that the totals agree.</td></tr>
+    <tr><td class="k">Billable Review</td><td>The same list as the <b class="ui">Billable review</b> tab.</td></tr>
+    <tr><td class="k">export</td><td>The raw time entries read from the portal, for checking.</td></tr>
+  </table>
+</section>
+
+<!-- ======================================================================= 10 -->
+<section class="block" id="ch10">
+  <p class="chap-kicker">Chapter 10</p>
+  <h1>Report Downloader</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Report Downloader runs the monthly client reports on the Reports portal and saves every file for you. It has three small tabs: <b class="ui">Run</b>, <b class="ui">Clients</b> and <b class="ui">Save folders</b>. Set up <b class="ui">Clients</b> and <b class="ui">Save folders</b> once; after that you only need <b class="ui">Run</b>.</p>
+
+  <h2>The two reports</h2>
+  <table class="grid">
+    <thead><tr><th style="width:30%">Report</th><th>Portal name</th><th style="width:34%">Saved per client</th></tr></thead>
+    <tr><td class="k">Total Effort</td><td>Client Time Dashboard V5</td><td>A PDF <b>and</b> an Excel file</td></tr>
+    <tr><td class="k">Momentum</td><td>Client Momentum Dashboard V4</td><td>A PDF</td></tr>
+  </table>
+  <p>When both are ticked, the tool runs Total Effort for every client first, then Momentum for every client. After Total Effort, it also builds the <b>Litware billing CSV</b>.</p>
+
+  <h2>Step 1 (once): Save folders</h2>
+  <figure class="shot">
+    <img src="screens/rd-folders.png" alt="Report Downloader, Save folders">
+    <figcaption><span class="fig-no">Picture 10.1</span>Report Downloader, Save folders</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Save folders</b>: where the files are saved.</li>
+      <li><b class="ui">Create folders in:</b> shows the one main folder you picked (blurred here)…</li>
+      <li>…with <b class="ui">Choose folder…</b>. Pick a folder, for example one for this month, and the tool makes (or reuses) four folders inside it: <code>Total Effort PDF</code>, <code>Total Effort Excel</code>, <code>Momentum</code> and <code>Billing output</code>. A green line says <b>Ready</b>.</li>
+      <li>Each kind of file has its own folder: <b class="ui">Total Effort PDF:</b>, <b class="ui">Total Effort Excel:</b>, <b class="ui">Momentum:</b> and <b class="ui">Billing output:</b>. Click <b class="ui">Browse…</b> on a row to pick that one folder by hand instead.</li>
+    </ol>
+  </figure>
+
+  <h2>Step 2 (once): Clients</h2>
+  <figure class="shot">
+    <img src="screens/rd-clients.png" alt="Report Downloader, Clients">
+    <figcaption><span class="fig-no">Picture 10.2</span>Report Downloader, Clients</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Clients</b>: who gets reports.</li>
+      <li>The client list (names blurred). Tick a client to include it in the next run. Ticks are saved straight away. A counter shows how many are selected, for example “12 of 32 selected”.</li>
+      <li><b class="ui">Select all</b> / <b class="ui">Select none</b>: tick or untick every client at once.</li>
+      <li><b class="ui">Manage clients…</b>: opens the <b class="ui">Manage clients</b> box to <b class="ui">Add…</b>, <b class="ui">Rename…</b> or <b class="ui">Remove</b> a client. Click that box’s <b class="ui">Save</b> to keep the changes, then <b class="ui">Close</b>. Spell a client exactly as the Reports portal does.</li>
+    </ol>
+  </figure>
+
+  <h2>Step 3 (every month): Run</h2>
+  <figure class="shot">
+    <img src="screens/rd-run.png" alt="Report Downloader, Run">
+    <figcaption><span class="fig-no">Picture 10.3</span>Report Downloader, Run</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Run</b>: where you start the downloads.</li>
+      <li>The <b class="ui">Reports portal</b> box shows the <b class="ui">Site URL</b>, <b class="ui">Username</b> (blurred) and <b class="ui">Password</b> it will use. They come from <b class="ui">Settings</b>; the password just says <b class="ui">From Settings</b> (or <b class="ui">Not set</b>).</li>
+      <li><b class="ui">Change in Settings</b>: click it to go to the Settings tab and change the sign-in.</li>
+      <li><b class="ui">Reports</b>: tick which reports to make: <b class="ui">Total Effort (Client Time Dashboard V5)</b>, <b class="ui">Momentum (Client Momentum Dashboard V4)</b>, or both.</li>
+      <li><b class="ui">Dates</b>: the <b class="ui">Start date</b> and <b class="ui">End date</b>. They start as the first and last day of last month, which is usually what you want. Click the arrow for a calendar.</li>
+      <li><b class="ui">Start</b>: downloads the ticked reports for every ticked client.</li>
+      <li><b class="ui">Progress log</b>: what is happening, line by line.</li>
+    </ol>
+  </figure>
+  <ol class="steps">
+    <li>Click <b class="ui">Report Downloader</b>, then the small <b class="ui">Run</b> tab.</li>
+    <li>Check the <b class="ui">Reports</b> ticks and the <b class="ui">Dates</b>.</li>
+    <li>Leave <b class="ui">Show browser window</b> ticked if you want to watch the browser do the work; untick it to keep it hidden. Either way works.</li>
+    <li>Click the blue <b class="ui">Start</b> button. (There is no 6-digit code for this portal.)</li>
+    <li>Wait. Do not use the browser window it opens while it works. A month for many clients can take a while.</li>
+    <li>When it finishes, read the <b>RUN SUMMARY</b> at the end of the log.</li>
+  </ol>
+  <p>If something is missing, a red line appears under the buttons instead, for example <span class="msg">Tick at least one client</span> or <span class="msg">Total Effort PDF folder does not exist</span>. Fix it and click <b class="ui">Start</b> again (Chapter 12 lists them all).</p>
+
+  <figure class="shot">
+    <img src="screens/rd-running.png" alt="Report Downloader while a run is in progress">
+    <figcaption><span class="fig-no">Picture 10.4</span>Report Downloader while it works</figcaption>
+    <ol class="legend">
+      <li><b class="ui">Stop</b>: ends the run early. It stops after the step it is on and skips the rest.</li>
+      <li>The bar fills up client by client.</li>
+      <li>Which report it is on, for example “Report 1 of 2 — Total Effort”.</li>
+      <li>Which client it is on, for example “Org 3 of 12 — …” (blurred here). It says <b class="ui">Idle</b> when nothing is running.</li>
+      <li>Every step is written in the log (blurred here). Problems are shown in red.</li>
+      <li><b class="ui">Copy log</b> copies the whole log so you can paste it into an email; <b class="ui">Save log…</b> saves it as a file; <b class="ui">Clear log</b> empties it. Send the log to IT if something goes wrong.</li>
+    </ol>
+  </figure>
+
+  <h2>Reading the log and the run summary</h2>
+  <ul>
+    <li>Each client line starts with its place in the list, like <b>[3/12]</b>, then the client and report, then what happened: “Execute pressed”, “saved: …pdf”, “Excel saved: …xlsx”.</li>
+    <li><b>FAILED</b> lines are red. One client failing does not stop the others.</li>
+    <li>At the end, the block <b class="ui">═══ RUN SUMMARY ═══</b> shows the month, how many clients, and for each report how many PDFs and Excel files were saved (for example “11/12 PDF”), plus the billing CSV and how many of its rows have figures.</li>
+    <li>If anything went wrong, <b>NEEDS ATTENTION</b> (in red) lists each client and the reason. Re-run just those clients: tick only them on <b class="ui">Clients</b> and click <b class="ui">Start</b> again.</li>
+    <li>If all went well it says <b class="ui">Nothing needs attention — every client completed.</b></li>
+    <li>Clients with no billable hours in the month are listed separately under “No billable hours this period”. That is not an error.</li>
+  </ul>
+
+  <h2>How the files are named</h2>
+  <table class="grid">
+    <thead><tr><th style="width:30%">File</th><th>Name pattern (month and year come from the Start date)</th></tr></thead>
+    <tr><td class="k">Total Effort PDF</td><td><code>&lt;Client&gt; &lt;Month&gt; &lt;Year&gt; Total Effort.pdf</code>, for example <code>Example Client September 2026 Total Effort.pdf</code></td></tr>
+    <tr><td class="k">Total Effort Excel</td><td><code>&lt;Client&gt; &lt;Month&gt; &lt;Year&gt; Total Effort.xlsx</code></td></tr>
+    <tr><td class="k">Momentum PDF</td><td><code>&lt;Client&gt; &lt;Month&gt; &lt;Year&gt; Momentum.pdf</code></td></tr>
+    <tr><td class="k">Billing CSV</td><td><code>Litware Billing &lt;Month&gt; &lt;Year&gt;.csv</code>, for example <code>Litware Billing September 2026.csv</code></td></tr>
+  </table>
+  <p>Characters Windows does not allow in file names are replaced with “-”. If a file with the same name already exists, the new one gets “ (2)”, “ (3)” and so on, so nothing is ever overwritten.</p>
+
+  <h2>The Litware billing CSV</h2>
+  <p>After all Total Effort files are downloaded, the tool opens each client’s Total Effort Excel file, finds the <b>Billable Distribution</b> sheet, and reads the <b>Total</b> row. It writes one row per client into the CSV (a simple spreadsheet file that Excel opens):</p>
+  <table class="grid">
+    <thead><tr><th style="width:30%">Column</th><th>Holds</th></tr></thead>
+    <tr><td class="k">INSTITUTE NAME</td><td>The client.</td></tr>
+    <tr><td class="k">Customer Email</td><td>Left empty, for you to fill in if needed.</td></tr>
+    <tr><td class="k">Item A</td><td>Offshore billable hours.</td></tr>
+    <tr><td class="k">Item B</td><td>Onshore billable hours.</td></tr>
+    <tr><td class="k">Item C</td><td>Premier Services billable hours.</td></tr>
+  </table>
+  <p>If a client’s Excel file could not be downloaded or read, its row is left blank (and listed under NEEDS ATTENTION) instead of stopping the whole file. If a sheet has hours in a column with no location name, the log asks you to check that file and fill the figure in by hand.</p>
+  <div class="box tip"><span class="box-title">When the suite closes</span>
+    Report Downloader keeps its Reports portal session open for the rest of the launch, so a second run starts faster. When you close the suite it signs out of the portal properly (it presses the portal’s Disconnect button for you). This can take a few seconds.
+  </div>
+</section>
+
+<!-- ======================================================================= 11 -->
+<section class="block" id="ch11">
+  <p class="chap-kicker">Chapter 11</p>
+  <h1>Signing out and closing</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">A <b>session</b> is the time between signing in to a portal and signing out. The suite keeps your sessions in memory only, and only while it is open.</p>
+
+  <h2>Signing out without closing</h2>
+  <ol class="steps">
+    <li>Click the <b class="ui">Settings</b> tab.</li>
+    <li>Under <b class="ui">Support portal</b> (or <b class="ui">Reports portal</b>), click <b class="ui">Sign out of this session</b>.</li>
+    <li>You see <b class="ui">Signed out of this session.</b> The pill changes to <b class="ui">Not signed in</b>, and on <b class="ui">Home</b> the dot turns grey.</li>
+  </ol>
+  <p>Your saved password stays saved. The next time a tool needs that portal, it signs in again and, for the Support portal, asks for a new code. Use this when a portal seems confused, or when you step away from a shared PC.</p>
+
+  <h2>Closing the suite</h2>
+  <ol class="steps">
+    <li>Make sure nothing is running: no Incident Reports run, no Weekly Time Ledger run, no Report Downloader run.</li>
+    <li>Click the × at the top right of the window.</li>
+    <li>The suite tidies up and closes. This can take a few seconds.</li>
+  </ol>
+  <p>What happens when it closes:</p>
+  <ul>
+    <li>Both portal sessions are forgotten. Next time you start the suite, you type your code again.</li>
+    <li>Report Downloader signs out of the Reports portal properly.</li>
+    <li>Weekly Time Ledger saves any roster or tick changes you had not saved yet.</li>
+    <li>Your saved passwords stay in Windows Credential Manager. Your reports stay in their folders.</li>
+  </ul>
+  <div class="box warn"><span class="box-title">The suite will not close during an Incident run</span>
+    If Incident Reports is still running, the suite refuses to close and shows <span class="msg">A scrape/report run is still in progress. Please wait for it to finish before closing.</span> Click OK, wait for <b class="ui">Done</b>, then close.
+  </div>
+
+  <h2>Removing your sign-in from a PC</h2>
+  <p>If you stop using a PC for good, close the suite, open Windows <b>Credential Manager</b> from the Start menu, click <b class="win">Windows Credentials</b>, and <b class="win">Remove</b> the two entries whose names start with <code>ContosoReportingSuite/</code> (<code>SupportPortal</code> and <code>ReportsPortal</code>). Not sure? Ask IT to do it with you.</p>
+</section>
+
+<!-- ======================================================================= 12 -->
+<section class="block" id="ch12">
+  <p class="chap-kicker">Chapter 12</p>
+  <h1>Troubleshooting A–Z</h1>
+  <div class="chap-rule"></div>
+  <p class="lead">Every message the suite can show you, in alphabetical order, grouped by where you see it. Find the words on your screen, then do what it says under <b>What to do</b>. Parts in ‹angle brackets› change each time.</p>
+  <div class="box tip"><span class="box-title">Before you call for help</span>
+    <ul>
+      <li>Most problems are fixed by: checking your sign-in on <b class="ui">Settings</b> with <b class="ui">Test sign-in</b>, using a fresh 6-digit code, or closing and reopening the suite.</li>
+      <li>If you do ask IT, send: the exact message, the suite version (from <b class="ui">About</b>), and the tool’s log (copy it from the screen). Logs never contain your password.</li>
+      <li>The suite’s own log files are in <span class="path">%LOCALAPPDATA%\Contoso Reporting Suite\logs</span> (paste that into the Windows Explorer address bar).</li>
+    </ul>
+  </div>
+
+  <h2>Signing in and Settings (all tools)</h2>
+
+  <div class="trouble"><div class="say"><span class="msg">A scrape/report run is still in progress. Please wait for it to finish before closing.</span><span class="where">box “Run in progress”, when closing</span></div>
+    <p><span class="lbl">What it means:</span> Incident Reports is still working, and closing now would break the run.</p>
+    <p><span class="lbl">What to do:</span> Click OK. Wait until the Incident Reports status says Done or Failed, then close the suite.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Enter the password for this username.</span><span class="where">Settings, in red</span></div>
+    <p><span class="lbl">What it means:</span> You clicked Save with an empty password box, and no password is saved yet for that username.</p>
+    <p><span class="lbl">What to do:</span> Type the password, then click <b class="ui">Save</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Enter your username.</span><span class="where">Settings, in red</span></div>
+    <p><span class="lbl">What it means:</span> The Username box is empty.</p>
+    <p><span class="lbl">What to do:</span> Type your own portal username, then click <b class="ui">Save</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Left /login but the page still looks like the sign-in form as ‹username›.</span><span class="where">Settings or a tool, after signing in</span></div>
+    <p><span class="lbl">What it means:</span> The Support portal did not really let you in, even though it moved on.</p>
+    <p><span class="lbl">What to do:</span> Check your username and password by signing in to the portal in a web browser. Then click <b class="ui">Test sign-in</b> again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Login form still visible after submit — check credentials or the site state</span><span class="where">Reports portal sign-in</span></div>
+    <p><span class="lbl">What it means:</span> The Reports portal did not accept your username or password.</p>
+    <p><span class="lbl">What to do:</span> Check them by signing in to the Reports portal in a web browser. Type the correct password under <b class="ui">Reports portal</b> on Settings and click <b class="ui">Save</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">No password saved on this PC yet</span><span class="where">Settings, grey</span></div>
+    <p><span class="lbl">What it means:</span> Not an error: this portal has no saved password on this PC.</p>
+    <p><span class="lbl">What to do:</span> Type your password and click <b class="ui">Save</b>, if you use this portal.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">No sign-in from the old apps was found on this PC.</span><span class="where">Settings, after Import</span></div>
+    <p><span class="lbl">What it means:</span> The old separate apps never saved a sign-in on this PC (or this Windows account).</p>
+    <p><span class="lbl">What to do:</span> Type your username and password instead.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">No sign-in is saved for this portal. Enter your username and password, then press Save.</span><span class="where">Settings, after Test sign-in</span></div>
+    <p><span class="lbl">What it means:</span> There is nothing to test yet.</p>
+    <p><span class="lbl">What to do:</span> Type your username and password, click <b class="ui">Save</b>, then <b class="ui">Test sign-in</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Not an allowed support portal address.</span> / <span class="msg">Not an allowed reports portal address.</span><span class="where">Settings</span></div>
+    <p><span class="lbl">What it means:</span> The Address box holds something that is not a Contoso portal address. For your safety, the suite only sends your password to the real portals.</p>
+    <p><span class="lbl">What to do:</span> Put back the normal address: <code>https://portal.contoso.example</code> or <code>http://reports.contoso.example</code>, then click <b class="ui">Save</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Nothing was imported.</span><span class="where">Settings, after Import</span></div>
+    <p><span class="lbl">What it means:</span> You clicked Cancel, or unticked everything.</p>
+    <p><span class="lbl">What to do:</span> Nothing, or click the import button again and leave a tick on.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Password input not visible after entering username — the login may be a multi-step form. Investigate in the open browser.</span><span class="where">Reports portal sign-in</span></div>
+    <p><span class="lbl">What it means:</span> The Reports portal’s sign-in page looked different from usual.</p>
+    <p><span class="lbl">What to do:</span> Check the portal works in a web browser. Try again later. If it keeps happening, send the log to IT.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Settings file was unreadable and was set aside (‹reason›).</span><span class="where">the orange welcome note</span></div>
+    <p><span class="lbl">What it means:</span> The suite’s settings file was damaged. The suite put it aside and started fresh. Your passwords are still in Windows Credential Manager.</p>
+    <p><span class="lbl">What to do:</span> Type your usernames again and click <b class="ui">Save</b> for each portal.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Sign-in failed (‹type›). Check the address and your connection, then try again.</span><span class="where">Settings or a tool</span></div>
+    <p><span class="lbl">What it means:</span> The suite could not reach the portal at all: no network, VPN off, or the portal is down.</p>
+    <p><span class="lbl">What to do:</span> Check you are on the office network or VPN, and that the portal opens in a web browser. Then try again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Sign-in was cancelled: no verification code was entered.</span><span class="where">Settings or a tool</span></div>
+    <p><span class="lbl">What it means:</span> The code box was cancelled, or left for 5 minutes.</p>
+    <p><span class="lbl">What to do:</span> Start again and type the code when the box appears.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Still on the sign-in page as ‹username› after ‹time› ms.</span><span class="where">Support portal sign-in</span></div>
+    <p><span class="lbl">What it means:</span> The Support portal did not accept the username or password, or it was very slow.</p>
+    <p><span class="lbl">What to do:</span> Sign in to the portal in a browser to check your password. If it changed, type the new one on Settings and click <b class="ui">Save</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Support portal sign-in is not set up. Open Settings.</span> / <span class="msg">Reports portal sign-in is not set up. Open Settings.</span></div>
+    <p><span class="lbl">What it means:</span> A tool needs a portal, but no username and password are saved for it.</p>
+    <p><span class="lbl">What to do:</span> Open <b class="ui">Settings</b>, type your sign-in, click <b class="ui">Save</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">That code was not accepted. Try the newest one.</span><span class="where">code box, in red</span></div>
+    <p><span class="lbl">What it means:</span> The 6-digit code was refused, almost always because it expired.</p>
+    <p><span class="lbl">What to do:</span> Wait for a new code on your phone and type that one quickly.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The code was refused 3 times. It expires after 30 seconds, so enter the newest one your authenticator shows.</span></div>
+    <p><span class="lbl">What it means:</span> Three codes in a row were refused, so the sign-in stopped.</p>
+    <p><span class="lbl">What to do:</span> Check your phone’s clock is set to automatic time. Start again and type a brand-new code.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The portal did not accept the sign-in.</span><span class="where">Settings, after Test sign-in</span></div>
+    <p><span class="lbl">What it means:</span> The portal said no. The rest of the message gives the portal’s reason.</p>
+    <p><span class="lbl">What to do:</span> Check your username and password in a web browser, then save the correct ones.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The portal did not accept the sign-in. Try again from Settings → Sign out.</span></div>
+    <p><span class="lbl">What it means:</span> The portal rejected the suite’s session twice in a row.</p>
+    <p><span class="lbl">What to do:</span> On <b class="ui">Settings</b>, click <b class="ui">Sign out of this session</b> under <b class="ui">Support portal</b>, then try the tool again with a fresh code.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The Reports portal did not show its sign-in page.</span></div>
+    <p><span class="lbl">What it means:</span> The Reports portal did not load properly.</p>
+    <p><span class="lbl">What to do:</span> Check it opens in a web browser. Try again in a few minutes.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The Reports portal redirected to an address that is not allowed.</span></div>
+    <p><span class="lbl">What it means:</span> The portal sent the suite to a different website. The suite stopped so your password could not go somewhere else.</p>
+    <p><span class="lbl">What to do:</span> Do not change the address. Tell IT.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The security report isn't included in this build yet.</span> / <span class="msg">The user guide isn't included in this build yet.</span></div>
+    <p><span class="lbl">What it means:</span> Your copy of the suite is missing a document.</p>
+    <p><span class="lbl">What to do:</span> Ask for a fresh zip of the current version.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">This copy of the Contoso Reporting Tools Suite has been modified and cannot run.</span></div>
+    <p><span class="lbl">What it means:</span> Files inside the suite folder were changed, so it refuses to start.</p>
+    <p><span class="lbl">What to do:</span> Delete that folder and unzip a fresh copy from your Contoso team.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Two-factor verification did not complete.</span> / <span class="msg">Two-factor verification was cancelled.</span></div>
+    <p><span class="lbl">What it means:</span> The code step did not finish, or you clicked Cancel.</p>
+    <p><span class="lbl">What to do:</span> Try again and type a fresh code.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Username input not visible on login page</span><span class="where">Reports portal sign-in</span></div>
+    <p><span class="lbl">What it means:</span> The Reports portal page did not show its sign-in box.</p>
+    <p><span class="lbl">What to do:</span> Check the portal in a web browser and try again later.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Windows Credential Manager did not accept the password. Nothing was saved.</span></div>
+    <p><span class="lbl">What it means:</span> Windows refused to store the password (rare; sometimes caused by PC security settings).</p>
+    <p><span class="lbl">What to do:</span> Try again. If it keeps happening, ask IT to check Credential Manager on your PC.</p></div>
+
+  <div class="trouble"><div class="say">“Windows protected your PC” (no message from the suite)</div>
+    <p><span class="lbl">What it means:</span> Windows SmartScreen, because the suite is not signed by a big software company.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="win">More info</b>, then <b class="win">Run anyway</b> (Chapter 3).</p></div>
+
+  <div class="trouble"><div class="say">Nothing happens when I double-click the exe, or it says a file is missing</div>
+    <p><span class="lbl">What it means:</span> The exe was moved out of its folder, or the zip was not fully extracted.</p>
+    <p><span class="lbl">What to do:</span> Unzip the whole zip again with <b class="win">Extract All…</b> and start the exe from inside its folder (Chapter 3).</p></div>
+
+  <h2>Incident Reports</h2>
+
+  <div class="trouble"><div class="say"><span class="msg">ERROR: could not start the run: ‹details›</span><span class="where">Live log</span></div>
+    <p><span class="lbl">What it means:</span> A setting on Weights &amp; settings is not valid (for example Workers).</p>
+    <p><span class="lbl">What to do:</span> Open <b class="ui">Weights &amp; settings</b>, check the values, click <b class="ui">Save</b>, try again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">No incidents created in ‹scope› - nothing to report.</span><span class="where">box “Run failed”</span></div>
+    <p><span class="lbl">What it means:</span> The scope you chose (a year, month or day) has no incidents.</p>
+    <p><span class="lbl">What to do:</span> Choose a different scope, or <b class="ui">All time</b>. Your previous report is untouched.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">No portal credentials found - open Settings to enter them.</span></div>
+    <p><span class="lbl">What it means:</span> No Support portal sign-in is saved, so <b class="ui">Run scrape + report</b> is grey.</p>
+    <p><span class="lbl">What to do:</span> Click the word Settings in that line, save your Support portal sign-in, come back.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Nothing to open yet - build a report first.</span><span class="where">Live log</span></div>
+    <p><span class="lbl">What it means:</span> You clicked an Open button before any report exists.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Run scrape + report</b> first.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Run a scrape first to scope by date.</span></div>
+    <p><span class="lbl">What it means:</span> Year, Month and Day only work after the first full read of the portal.</p>
+    <p><span class="lbl">What to do:</span> Run once with <b class="ui">All time</b>.</p></div>
+
+  <div class="trouble"><div class="say">Box <b class="ui">Run failed</b> with another message, and the chip says <b class="ui">Failed</b></div>
+    <p><span class="lbl">What it means:</span> Something stopped the run, often the network or the sign-in. The message gives the reason.</p>
+    <p><span class="lbl">What to do:</span> Look up the reason in the sign-in list above. Then click <b class="ui">Run scrape + report</b> again; incidents already read are not read twice.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Windows could not open ‹file or folder›</span><span class="where">Live log</span></div>
+    <p><span class="lbl">What it means:</span> Windows has no program set to open that kind of file, or the file was moved.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Open folder</b> and open the file yourself, or run the report again.</p></div>
+
+  <h2>Resource Matrix</h2>
+
+  <div class="trouble"><div class="say"><span class="msg">Heads up: the loaded resource sheet covers</span> ‹dates›…<span class="where">yellow banner</span></div>
+    <p><span class="lbl">What it means:</span> The downloaded data does not quite match the period you picked. The banner says which figures are affected.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Refresh from portal</b>, or pick a period inside the dates shown.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">No portal exports found in ‹folder›. Put the report CSVs there and press “Reload exports”, or press “Refresh from portal” to download them.</span></div>
+    <p><span class="lbl">What it means:</span> Nothing has been downloaded yet on this PC.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Refresh from portal</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Nothing was fetched from the portal.</span><span class="where">box “Refresh failed”</span></div>
+    <p><span class="lbl">What it means:</span> The refresh could not download anything. The lines under it say why (often the sign-in or the network).</p>
+    <p><span class="lbl">What to do:</span> Fix the reason shown (see the sign-in list above) and click <b class="ui">Refresh from portal</b> again. The table keeps showing the last good data meanwhile.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Set up your support portal sign-in in Settings first.</span><span class="where">box “Sign in”</span></div>
+    <p><span class="lbl">What it means:</span> No Support portal sign-in is saved.</p>
+    <p><span class="lbl">What to do:</span> The suite opens Settings for you. Save your sign-in, then click <b class="ui">Refresh from portal</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The downloaded report holds no monthly rows at all. Press “Refresh from portal” to download it again.</span></div>
+    <p><span class="lbl">What it means:</span> The downloaded file is empty or damaged.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Refresh from portal</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The latest data is loaded, but some things need a look.</span><span class="where">box “Refresh complete”</span></div>
+    <p><span class="lbl">What it means:</span> The refresh worked, but part of it had a problem. The box lists what.</p>
+    <p><span class="lbl">What to do:</span> Read the list. If a report did not download, refresh again later.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The PDF could not be saved:</span> ‹reason›<span class="where">box “Save as PDF”</span></div>
+    <p><span class="lbl">What it means:</span> The PDF file could not be written, often because a PDF with that name is open.</p>
+    <p><span class="lbl">What to do:</span> Close the PDF in your reader, or choose a different name, and save again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">The saved data could not be loaded: ‹problem›  —  check the Raw Data folder, or press “Refresh from portal” to download it again.</span></div>
+    <p><span class="lbl">What it means:</span> The files downloaded earlier are damaged.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Refresh from portal</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">There is nothing to save yet: no one is in the matrix for this period. Pick a period with data, or tick people on the Roster tab.</span></div>
+    <p><span class="lbl">What it means:</span> The table is empty, so there is nothing to put in a PDF.</p>
+    <p><span class="lbl">What to do:</span> Pick a month that has data, or tick people on <b class="ui">Roster</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">‹Month› is not in the downloaded report, so there is nothing to show. The report covers ‹month› to ‹month›. Pick a month in that range, or press “Refresh from portal” to download a report that reaches further.</span></div>
+    <p><span class="lbl">What it means:</span> You picked a month the downloaded data does not include.</p>
+    <p><span class="lbl">What to do:</span> Pick a month in the range shown, or click <b class="ui">Refresh from portal</b>.</p></div>
+
+  <h2>Weekly Time Ledger</h2>
+
+  <div class="trouble"><div class="say"><span class="msg">Add at least one recipient on the Email tab first.</span><span class="where">box “No recipients”</span></div>
+    <p><span class="lbl">What it means:</span> There is nobody to send the report to.</p>
+    <p><span class="lbl">What to do:</span> Open the <b class="ui">Email</b> tab, type addresses in <b class="ui">Test recipients</b> (one per line), and try again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">does not look like an address:</span> ‹text›<span class="where">Email tab, Checks</span></div>
+    <p><span class="lbl">What it means:</span> One of the recipient lines has no @.</p>
+    <p><span class="lbl">What to do:</span> Fix or delete that line.</p></div>
+
+  <div class="trouble"><div class="say">Box <b class="ui">Email failed</b></div>
+    <p><span class="lbl">What it means:</span> Outlook could not send the email. The message says why.</p>
+    <p><span class="lbl">What to do:</span> Open Outlook and make sure it is signed in, then click <b class="ui">Validate setup</b> on the Email tab, then try again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Outlook could not be started:</span> ‹reason›<span class="where">Email tab, Checks</span></div>
+    <p><span class="lbl">What it means:</span> The suite cannot reach Outlook on this PC.</p>
+    <p><span class="lbl">What to do:</span> Start Outlook yourself and sign in, then click <b class="ui">Validate setup</b> again. If Outlook is not installed, use <b class="ui">Save Excel</b> / <b class="ui">Save PDF</b> and attach the files by hand.</p></div>
+
+  <div class="trouble"><div class="say">Box <b class="ui">PDF is locked</b> or <b class="ui">Workbook is locked</b>: <span class="msg">could not be replaced — it is most likely open in Excel. Close it and try again.</span></div>
+    <p><span class="lbl">What it means:</span> The file you are saving over is open in Excel or a PDF reader. Your previous file is untouched.</p>
+    <p><span class="lbl">What to do:</span> Close that file, then save again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">could not be written to — it is most likely locked by OneDrive sync or a permissions issue. Wait for syncing to finish and try again.</span></div>
+    <p><span class="lbl">What it means:</span> The folder is busy (often OneDrive syncing) or you are not allowed to write there.</p>
+    <p><span class="lbl">What to do:</span> Wait a minute and save again, or save to a different folder.</p></div>
+
+  <div class="trouble"><div class="say">Box <b class="ui">Roster file unreadable</b></div>
+    <p><span class="lbl">What it means:</span> The saved roster file is damaged. The tool will not save over it, to protect your work.</p>
+    <p><span class="lbl">What to do:</span> Send the message to IT; they can repair or reset the file.</p></div>
+
+  <div class="trouble"><div class="say">Box <b class="ui">Run failed</b></div>
+    <p><span class="lbl">What it means:</span> The run stopped. The message gives the reason, often the sign-in or the network.</p>
+    <p><span class="lbl">What to do:</span> Look up the reason in the sign-in list above, then click <b class="ui">Run report</b> again.</p></div>
+
+  <div class="trouble"><div class="say">Box <b class="ui">Save failed</b> or <b class="ui">Export failed</b></div>
+    <p><span class="lbl">What it means:</span> The file could not be written. The message gives technical detail.</p>
+    <p><span class="lbl">What to do:</span> Try a different folder. If it keeps failing, copy the message and the log to IT.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Select at least one member before running the report.</span><span class="where">box “Nothing to run”</span></div>
+    <p><span class="lbl">What it means:</span> Nobody is ticked on <b class="ui">People</b>.</p>
+    <p><span class="lbl">What to do:</span> Tick at least one person (or a whole department), then click <b class="ui">Run report</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">the portal cannot supply</span> ‹n› of the 4 windows this report needs…<span class="where">box “Week not available”</span></div>
+    <p><span class="lbl">What it means:</span> The portal only keeps this year and last year. The week you picked (or one of the three weeks before it) is older than that.</p>
+    <p><span class="lbl">What to do:</span> Pick a more recent week.</p></div>
+
+  <h2>Report Downloader</h2>
+
+  <div class="trouble"><div class="say"><span class="msg">Billing CSV write FAILED:</span> ‹reason›<span class="where">log, red</span></div>
+    <p><span class="lbl">What it means:</span> The billing CSV could not be written, often because a file with that name is open in Excel.</p>
+    <p><span class="lbl">What to do:</span> Close the CSV in Excel and run Total Effort again for the month.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Billing output folder is required</span> (or <span class="msg">does not exist</span> / <span class="msg">is not writable</span>), and the same for the Total Effort PDF, Total Effort Excel and Momentum folders</div>
+    <p><span class="lbl">What it means:</span> A save folder needed by the ticked reports is empty, missing or locked.</p>
+    <p><span class="lbl">What to do:</span> Open <b class="ui">Save folders</b> and click <b class="ui">Choose folder…</b> (or <b class="ui">Browse…</b> on that row).</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Blank location column (col ‹n›) has value ‹hours› in ‹file› — please review this file and fill in manually</span></div>
+    <p><span class="lbl">What it means:</span> A client’s Excel file has billable hours under a column with no location name, so they could not be put in Item A, B or C.</p>
+    <p><span class="lbl">What to do:</span> Open that client’s Total Effort Excel file, check the Billable Distribution sheet, and add the hours to the right column of the CSV by hand.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Could not open report</span> ‹name›: ‹reason›</div>
+    <p><span class="lbl">What it means:</span> The Reports portal did not open that report, so every client was skipped for it.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Start</b> again later. Tick <b class="ui">Show browser window</b> to watch what the portal does.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Could not save the folder settings:</span> ‹reason›</div>
+    <p><span class="lbl">What it means:</span> Your folder choices could not be stored on this PC.</p>
+    <p><span class="lbl">What to do:</span> Try again. If it keeps happening, tell IT.</p></div>
+
+  <div class="trouble"><div class="say">‹client› (‹report›) — <span class="msg">FAILED:</span> ‹reason›, or <span class="msg">Excel FAILED:</span> ‹reason›</div>
+    <p><span class="lbl">What it means:</span> One client’s file could not be made or downloaded. The others carried on. (A PDF is retried once automatically first.)</p>
+    <p><span class="lbl">What to do:</span> After the run, tick only the failed clients on <b class="ui">Clients</b> and click <b class="ui">Start</b> again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Pick at least one report to run</span></div>
+    <p><span class="lbl">What it means:</span> Neither report is ticked.</p>
+    <p><span class="lbl">What to do:</span> Tick Total Effort, Momentum, or both.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Report Downloader settings in ‹file› could not be read (‹reason›). Save folders were not loaded.</span> / <span class="msg">were unreadable</span><span class="where">banner on Run</span></div>
+    <p><span class="lbl">What it means:</span> The file holding your save folders was damaged, so the folders were reset.</p>
+    <p><span class="lbl">What to do:</span> Choose your folders again on <b class="ui">Save folders</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Set up your Reports portal sign-in in Settings first.</span></div>
+    <p><span class="lbl">What it means:</span> No Reports portal sign-in is saved.</p>
+    <p><span class="lbl">What to do:</span> The suite opens Settings. Save your Reports portal sign-in, then click <b class="ui">Start</b> again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Start date must be on or before end date</span></div>
+    <p><span class="lbl">What it means:</span> The dates are the wrong way round.</p>
+    <p><span class="lbl">What to do:</span> Fix the <b class="ui">Start date</b> or <b class="ui">End date</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Stopped by user. Aborting remaining reports.</span></div>
+    <p><span class="lbl">What it means:</span> You clicked <b class="ui">Stop</b>. Files already saved are kept.</p>
+    <p><span class="lbl">What to do:</span> Nothing. Re-run the missing clients when you are ready.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Tick at least one client</span></div>
+    <p><span class="lbl">What it means:</span> No client is ticked on <b class="ui">Clients</b>.</p>
+    <p><span class="lbl">What to do:</span> Tick the clients you need, then click <b class="ui">Start</b>.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">Unexpected error:</span> ‹details›, or <span class="msg">Outer error:</span> ‹details›</div>
+    <p><span class="lbl">What it means:</span> Something the tool did not expect stopped the run.</p>
+    <p><span class="lbl">What to do:</span> Click <b class="ui">Save log…</b> and send the log to IT. Then try <b class="ui">Start</b> again.</p></div>
+
+  <div class="trouble"><div class="say"><span class="msg">WARNING: Disconnect button not found. Please click 'Disconnect' manually.</span></div>
+    <p><span class="lbl">What it means:</span> The tool could not sign out of the Reports portal at the end.</p>
+    <p><span class="lbl">What to do:</span> Open the Reports portal in a browser and click Disconnect, or simply let the session time out. Your files are fine.</p></div>
+
+  <div class="trouble"><div class="say">A clients error under the list, and <b class="ui">Select all</b> is grey</div>
+    <p><span class="lbl">What it means:</span> The saved client list file is damaged. The tool will not save over it, so your list is not wiped out.</p>
+    <p><span class="lbl">What to do:</span> Send the message (it names the file) to IT to repair.</p></div>
+</section>
+
+<!-- ======================================================================= 13 -->
+<section class="block" id="ch13">
+  <p class="chap-kicker">Chapter 13</p>
+  <h1>Questions and glossary</h1>
+  <div class="chap-rule"></div>
+
+  <h2>Frequently asked questions</h2>
+  <h3>Why does it ask for my code again?</h3>
+  <p>The code is needed once each time you start the suite. If you closed and reopened it, or clicked <b class="ui">Sign out of this session</b>, it asks again. That is normal.</p>
+  <h3>I changed my portal password. What now?</h3>
+  <p>Open <b class="ui">Settings</b>, type the new password in the right card, and click <b class="ui">Save</b>. Then click <b class="ui">Test sign-in</b>.</p>
+  <h3>I got a new PC. Do my settings come with me?</h3>
+  <p>No. Passwords are locked to the old PC. Unzip the suite on the new PC and type your own sign-in in <b class="ui">Settings</b> again.</p>
+  <h3>Can two people share one PC?</h3>
+  <p>Yes, if each person signs in to Windows with their own account. Each Windows account has its own saved sign-in.</p>
+  <h3>Where are my reports saved?</h3>
+  <table class="grid">
+    <thead><tr><th style="width:26%">Tool</th><th>Default place</th></tr></thead>
+    <tr><td class="k">Incident Reports</td><td><span class="path">Documents\Contoso Reports\Incident Reports</span> (change on <b class="ui">Weights &amp; settings</b>)</td></tr>
+    <tr><td class="k">Weekly Time Ledger</td><td><span class="path">Documents\Contoso Reports\Weekly Time Ledger\‹Month Year›\‹Month d - d›</span> (suggested when you save)</td></tr>
+    <tr><td class="k">Resource Matrix PDF</td><td><span class="path">Documents</span> (suggested when you save)</td></tr>
+    <tr><td class="k">Report Downloader</td><td>The four folders you chose on <b class="ui">Save folders</b></td></tr>
+  </table>
+  <p>The quickest way to any of them: <b class="ui">Home</b> → <b class="ui">Open output</b>.</p>
+  <h3>Can I run two tools at the same time?</h3>
+  <p>Yes. For example, Report Downloader can work while you read the Resource Matrix. Only one run per tool at a time.</p>
+  <h3>Does the Weekly Time Ledger still send itself every week?</h3>
+  <p>No. The scheduler was removed. Make the report and click <b class="ui">Email report</b>.</p>
+  <h3>Why is the Reports portal address “http” and not “https”?</h3>
+  <p>The portal’s certificate is waiting for IT to fix it. Until then the suite uses <code>http://reports.contoso.example</code>. Leave it as it is.</p>
+  <h3>Is my data sent anywhere else?</h3>
+  <p>No. The suite only talks to the two Contoso portals and, for email, your own Outlook. Sentiment scoring is done on your PC. See <b class="ui">About</b> → <b class="ui">Security report</b>.</p>
+
+  <h2>Glossary</h2>
+  <dl class="gloss">
+    <dt>2FA (two-factor verification)</dt><dd>Signing in with two proofs: your password and a code from your phone.</dd>
+    <dt>Authenticator app</dt><dd>The app on your phone that shows a new 6-digit code every 30 seconds.</dd>
+    <dt>Backlog</dt><dd>Incidents that are still open (status is not Closed).</dd>
+    <dt>Billable / non-billable</dt><dd>Billable hours are charged to a client. Non-billable hours are internal.</dd>
+    <dt>Burned hours</dt><dd>Hours booked against tickets.</dd>
+    <dt>Capacity</dt><dd>The hours a person could work in a period, after holidays and leave.</dd>
+    <dt>CSV</dt><dd>A simple spreadsheet file (comma-separated values). Excel opens it.</dd>
+    <dt>Dashboard</dt><dd>A web page full of charts and numbers. Incident Reports makes one called <code>report.html</code>.</dd>
+    <dt>Deviation</dt><dd>Something in the Weekly Time Ledger data that a person should check, such as an unknown leave type.</dd>
+    <dt>Exe</dt><dd>The program file you double-click: <code>ContosoReportingSuite.exe</code>.</dd>
+    <dt>Incident</dt><dd>A record on the Support portal of something that went wrong for a client.</dd>
+    <dt>Load</dt><dd>Planned hours divided by capacity.</dd>
+    <dt>Log</dt><dd>A list of what a tool did, step by step. Useful for IT.</dd>
+    <dt>Portal</dt><dd>A Contoso website the suite reads from: the Support portal or the Reports portal.</dd>
+    <dt>Pseudonymize</dt><dd>Replace real names with made-up labels.</dd>
+    <dt>Roster</dt><dd>The list of people a tool knows about, and which of them are ticked.</dd>
+    <dt>Scope</dt><dd>The period a report covers.</dd>
+    <dt>Scrape</dt><dd>Reading information from a website automatically.</dd>
+    <dt>Session</dt><dd>The time you are signed in to a portal. The suite keeps it until it closes.</dd>
+    <dt>Sentiment</dt><dd>How positive or negative a piece of text sounds, from -1 to +1.</dd>
+    <dt>SmartScreen</dt><dd>The Windows feature that shows “Windows protected your PC” for new programs.</dd>
+    <dt>Sprint</dt><dd>A short block of planned work, usually two weeks.</dd>
+    <dt>Sprint Accuracy</dt><dd>Planned hours divided by burned hours.</dd>
+    <dt>Utilisation</dt><dd>Burned hours divided by capacity.</dd>
+    <dt>Litware billing CSV</dt><dd>The monthly file of billable hours per client (Offshore, Onshore, Premier Services) made by Report Downloader.</dd>
+    <dt>Windows Credential Manager</dt><dd>Windows’ own locked safe for passwords, tied to your Windows account.</dd>
+    <dt>Workbook</dt><dd>An Excel file (.xlsx), which can hold several sheets.</dd>
+    <dt>Zip / unzip</dt><dd>A zip is many files packed into one. Unzipping (extracting) unpacks them.</dd>
+  </dl>
+</section>
+
+<!-- ======================================================================= 14 -->
+<section class="block" id="ch14">
+  <p class="chap-kicker">Chapter 14</p>
+  <h1>About</h1>
+  <div class="chap-rule"></div>
+  <table class="grid">
+    <tr><td class="k" style="width:30%">Product</td><td>Contoso Reporting Tools Suite</td></tr>
+    <tr><td class="k">Version</td><td>2.0.0</td></tr>
+    <tr><td class="k">Developed by</td><td>Abdul Raqeeb Khatri &amp; Claude</td></tr>
+    <tr><td class="k">Contains</td><td>Incident Reports, Resource Matrix, Weekly Time Ledger and Report Downloader. Each tool’s own version is shown in the <b class="ui">About</b> box.</td></tr>
+    <tr><td class="k">Works with</td><td>The Contoso Support portal and Reports portal</td></tr>
+    <tr><td class="k">Runs on</td><td>Windows 10 and Windows 11</td></tr>
+  </table>
+  <p>This guide matches version 2.0.0. If your <b class="ui">About</b> box shows a different version, some screens may look a little different. Click <b class="ui">Help</b> in that version to open its own guide.</p>
+  <div class="box safe"><span class="box-title">Privacy in this guide</span>
+    All names, usernames, client names and folder paths in the pictures are blurred, and the examples use made-up names and placeholders such as <code>your.username</code>. No real passwords appear anywhere in this guide.
+  </div>
+  <p style="margin-top:28pt; text-align:center; color:var(--muted)">Contoso Reporting Tools Suite v2.0.0 &middot; Developed by Abdul Raqeeb Khatri &amp; Claude</p>
+</section>
+
+</body>
+</html>
