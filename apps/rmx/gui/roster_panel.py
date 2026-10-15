@@ -60,6 +60,8 @@ class RosterPanel(QWidget):
         row.addWidget(select_none)
 
         self.tree = QTreeWidget()
+        self.tree.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.tree.setProperty("pii_scope", "members")  # only the person rows
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["Department / person", "Selected"])
         self.tree.setAlternatingRowColors(True)

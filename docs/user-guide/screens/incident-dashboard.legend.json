@@ -1,0 +1,11 @@
+{
+  "id": "incident-dashboard",
+  "title": "The incident dashboard (report.html)",
+  "callouts": {
+    "1": "The report's name, when it was made, and 'INTERNAL ONLY'.",
+    "2": "Click a year to see only that year.",
+    "3": "Jump to a part of the report.",
+    "4": "The big numbers: total, open, closed and more.",
+    "5": "Charts: how many incidents are in each state."
+  }
+}

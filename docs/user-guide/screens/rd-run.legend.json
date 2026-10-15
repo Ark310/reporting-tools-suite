@@ -1,0 +1,13 @@
+{
+  "id": "rd-run",
+  "title": "Report Downloader, Run",
+  "callouts": {
+    "1": "Run: where you start the downloads.",
+    "2": "Your Reports portal sign-in comes from Settings (hidden).",
+    "3": "Change in Settings: go and change it.",
+    "4": "Tick which reports to download.",
+    "5": "Pick the first and last day.",
+    "6": "Start: downloads every ticked client.",
+    "7": "Progress log: what is happening."
+  }
+}

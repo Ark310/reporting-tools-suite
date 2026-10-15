@@ -1,0 +1,10 @@
+{
+  "id": "wtr-report-pdf",
+  "title": "A Weekly Time Ledger report page (PDF)",
+  "callouts": {
+    "1": "The week and how many people and departments.",
+    "2": "Total, billable and non-billable hours.",
+    "3": "Blue rows are departments with their totals.",
+    "4": "White rows are people (hidden in this picture). Pink means fewer hours than expected."
+  }
+}

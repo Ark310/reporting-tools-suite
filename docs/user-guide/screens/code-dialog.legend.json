@@ -1,0 +1,10 @@
+{
+  "id": "code-dialog",
+  "title": "The 6-digit code box",
+  "callouts": {
+    "1": "This box appears when a portal asks for your code.",
+    "2": "Open your authenticator app on your phone and type the 6 numbers here.",
+    "3": "Press Verify.",
+    "4": "Cancel stops the sign-in."
+  }
+}

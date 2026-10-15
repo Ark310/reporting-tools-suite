@@ -20,6 +20,7 @@ def _settings_widget(inner) -> QWidget:
                  f"{inner.settings.resolved_data_folder()}; the roster and its settings in "
                  f"{app_dir()}.")
     lab.setWordWrap(True)
+    lab.setProperty("pii", True)  # blurred in user-guide screenshots
     lab.setStyleSheet(f"color: {PALETTE['muted']};")
     return lab
 

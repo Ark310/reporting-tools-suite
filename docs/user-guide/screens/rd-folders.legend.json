@@ -1,0 +1,10 @@
+{
+  "id": "rd-folders",
+  "title": "Report Downloader, Save folders",
+  "callouts": {
+    "1": "Save folders: where files are saved.",
+    "2": "Pick one folder (hidden here)...",
+    "3": "...with Choose folder, and the four folders below are made for you.",
+    "4": "Each kind of file has its own folder."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "incident-settings",
+  "title": "Incident Reports, Weights & settings",
+  "callouts": {
+    "1": "Weights & settings: how the report is worked out.",
+    "2": "Output folder: where reports are saved (hidden in this picture).",
+    "3": "Workers: how many portal pages are read at once. Leave it as it is.",
+    "4": "Tick to hide real client names in the reports.",
+    "5": "Tick to open the last report when the suite starts.",
+    "6": "Press Save when you change something."
+  }
+}

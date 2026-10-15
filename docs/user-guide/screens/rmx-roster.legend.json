@@ -1,0 +1,10 @@
+{
+  "id": "rmx-roster",
+  "title": "Resource Matrix, Roster",
+  "callouts": {
+    "1": "Roster: choose who is counted.",
+    "2": "How many people are ticked.",
+    "3": "Type a name to find someone.",
+    "4": "Departments with their people (hidden). Untick someone to leave them out."
+  }
+}

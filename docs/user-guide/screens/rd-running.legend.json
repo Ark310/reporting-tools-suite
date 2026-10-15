@@ -1,0 +1,12 @@
+{
+  "id": "rd-running",
+  "title": "Report Downloader while it works",
+  "callouts": {
+    "1": "Stop: ends the run early.",
+    "2": "The bar fills up client by client.",
+    "3": "Which report it is on.",
+    "4": "Which client it is on (hidden in this picture).",
+    "5": "Every step is written in the log (hidden in this picture).",
+    "6": "Copy or save the log if something goes wrong."
+  }
+}

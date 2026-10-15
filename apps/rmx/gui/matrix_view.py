@@ -80,6 +80,8 @@ class MatrixView(QTreeWidget):
         self.setExpandsOnDoubleClick(True)
         self.setIndentation(16)
         self.setRootIsDecorated(True)
+        self.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.setProperty("pii_scope", "members")  # only the person rows
 
         self.setFont(_tabular(self.font()))
         self.header().setDefaultAlignment(LEFT)

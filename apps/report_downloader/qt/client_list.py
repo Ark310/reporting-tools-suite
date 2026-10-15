@@ -50,6 +50,7 @@ class ClientList(QGroupBox):
         self._scroll.setFrameShape(QFrame.NoFrame)
         self._scroll.setMinimumHeight(rows * ROW_HEIGHT)
         self._rows_widget = QWidget()
+        self._rows_widget.setProperty("pii", True)  # blurred in user-guide screenshots
         self._rows_widget.setObjectName("rdClientRows")
         # Without an explicit ground the viewport takes the OS palette, which is
         # black under Windows dark mode (the suite QSS does not cover it).

@@ -45,6 +45,7 @@ class EmailPanel(QWidget):
 
         # --- shared settings
         self.sender = QLineEdit()
+        self.sender.setProperty("pii", True)  # blurred in user-guide screenshots
         self.sender.setPlaceholderText("leave blank to send as your default account")
         self.sender.editingFinished.connect(self._on_changed)
 
@@ -61,6 +62,7 @@ class EmailPanel(QWidget):
 
         # --- test send
         self.recipients = QPlainTextEdit()
+        self.recipients.setProperty("pii", True)  # blurred in user-guide screenshots
         self.recipients.setPlaceholderText("user@contoso.example")
         # Fixed is safe now the panel scrolls: a minimum let the box expand to
         # fill the scroll area and a single address sat in a 280px void.

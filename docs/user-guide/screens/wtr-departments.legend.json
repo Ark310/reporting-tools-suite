@@ -1,0 +1,9 @@
+{
+  "id": "wtr-departments",
+  "title": "Weekly Time Ledger, Departments",
+  "callouts": {
+    "1": "Departments: totals for each team.",
+    "2": "Hours, billable share and head count per department.",
+    "3": "Focus a table: open a table in its own big tab."
+  }
+}

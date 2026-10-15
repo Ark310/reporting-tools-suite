@@ -42,6 +42,7 @@ class RosterEditor(QWidget):
         self._applying = False
 
         self.table = QTableWidget(0, len(COLUMNS))
+        self.table.setProperty("pii", True)  # blurred in user-guide screenshots
         enable_copy(self.table)
         self.table.setHorizontalHeaderLabels([c.title() for c in COLUMNS])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)

@@ -1,0 +1,13 @@
+{
+  "id": "incident-before",
+  "title": "Incident Reports, before the first report",
+  "callouts": {
+    "1": "Incident Reports tab.",
+    "2": "Run & report: where you make the report.",
+    "3": "Says whether your Support portal sign-in is set up.",
+    "4": "Pick how much to include: everything, or one year, month or day.",
+    "5": "Run scrape + report: reads every incident from the portal, then builds the report.",
+    "6": "Build report only: makes the report again from what is already saved. No portal needed.",
+    "7": "Nothing made yet, so the Open buttons are grey."
+  }
+}

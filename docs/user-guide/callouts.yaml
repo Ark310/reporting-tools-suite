@@ -1,0 +1,261 @@
+# Callouts for the user-guide screenshots (scripts/annotate.py).
+#
+# One entry per screen id (raw-screens/<id>.png from scripts/capture_screens.py).
+#   title:     shown with the image in the guide
+#   callouts:  numbered in this order; 3-8 per screen
+#     target:  a name from raw-screens/<id>.json "rects" (or [x, y, w, h])
+#     label:   what the number means, in plain words
+#     side:    where the number sits: right | left | below | above (optional)
+#     at:      [x, y] exact spot for the number, screenshot coordinates (optional)
+
+splash:
+  title: The welcome picture
+  background: "#e9edf6"
+  callouts:
+    - {target: [70, 70, 420, 110], label: "The Contoso logo flies in while the suite gets ready.", at: [562, 130]}
+    - {target: splashBanner, label: "The suite's name and version. Wait a moment and the main window opens by itself.", side: below, at: [520, 300]}
+    - {target: [26, 26, 508, 328], label: "You don't need to click anything here.", at: [-20, 190]}
+
+home:
+  title: Home tab
+  callouts:
+    - {target: tab0, label: "Home: the first tab. It shows everything at a glance.", at: [-22, 91]}
+    - {target: supportCard, label: "Support portal: a green dot means you are signed in.", side: below, at: [600, 300]}
+    - {target: supportSignIn, label: "Sign in now: press this to sign in to the Support portal.", side: left}
+    - {target: reportsCard, label: "Reports portal: the same, for the Reports portal.", side: below, at: [1500, 300]}
+    - {target: incidentLastRun, label: "Last run: when this app last made a report.", at: [400, 474]}
+    - {target: incidentOpenOutput, label: "Open output: opens the folder or file the app made.", side: right}
+    - {target: aboutButton, label: "About: the version of the suite and of each app.", at: [1610, 28]}
+    - {target: helpButton, label: "Help: opens this guide.", at: [1782, 80]}
+
+settings-empty:
+  title: Settings on a new PC
+  callouts:
+    - {target: settingsTab, label: "Settings: the last tab. The suite opens here the first time.", side: below}
+    - {target: welcomeBanner, label: "The welcome note tells you what to do first.", side: left}
+    - {target: supportUsername, label: "Type your own Support portal username here.", at: [800, 505]}
+    - {target: supportPassword, label: "Type your password here. It is kept safely by Windows, never in a file.", at: [800, 552]}
+    - {target: supportSave, label: "Press Save.", side: below}
+    - {target: reportsUsername, label: "Do the same for the Reports portal.", side: right}
+    - {target: importButton, label: "Used the old separate apps? Press this to copy their sign-in instead.", side: below}
+
+settings-filled:
+  title: Settings after you have saved your sign-in
+  callouts:
+    - {target: supportUsername, label: "Your username (hidden in this picture).", at: [800, 369]}
+    - {target: supportPassword, label: "'•••••••• saved' means your password is stored. The box stays empty on purpose.", at: [800, 416]}
+    - {target: supportStatus, label: "Green text: the password is saved in Windows Credential Manager.", at: [800, 458]}
+    - {target: supportTest, label: "Test sign-in: checks that your username and password work.", side: below}
+    - {target: supportSignOut, label: "Sign out of this session: forgets today's sign-in (your password stays saved).", side: below}
+    - {target: reportsSession, label: "Shows whether you are signed in right now.", at: [1500, 232]}
+
+settings-apps:
+  title: App notes at the bottom of Settings
+  callouts:
+    - {target: app0, label: "Incident Reports: where its own settings live (folder paths hidden).", side: left}
+    - {target: app1, label: "Resource Matrix: where its exports and roster are kept.", side: left}
+    - {target: app2, label: "Weekly Time Ledger: where its rules and roster are kept.", side: left}
+    - {target: app3, label: "Report Downloader: where its folders and client list are kept.", side: left}
+
+code-dialog:
+  title: The 6-digit code box
+  background: "#ffffff"
+  callouts:
+    - {target: [63, 71, 290, 35], label: "This box appears when a portal asks for your code.", at: [380, 28]}
+    - {target: codeField, label: "Open your authenticator app on your phone and type the 6 numbers here.", side: left, at: [-20, 160]}
+    - {target: codeVerify, label: "Press Verify.", side: below}
+    - {target: codeCancel, label: "Cancel stops the sign-in.", side: left}
+
+about:
+  title: The About box
+  callouts:
+    - {target: aboutVersion, label: "The version of the whole suite.", side: right}
+    - {target: aboutCredit, label: "Who made it.", side: right}
+    - {target: aboutApps, label: "The four apps inside, with their own versions.", side: right}
+    - {target: aboutSecurity, label: "Security report: how the suite keeps your data safe.", side: below}
+
+incident-before:
+  title: Incident Reports, before the first report
+  callouts:
+    - {target: appTab, label: "Incident Reports tab.", at: [640, 38]}
+    - {target: runSubTab, label: "Run & report: where you make the report.", at: [-22, 137]}
+    - {target: credsLabel, label: "Says whether your Support portal sign-in is set up.", at: [330, 190]}
+    - {target: scopeAll, label: "Pick how much to include: everything, or one year, month or day.", side: right}
+    - {target: runButton, label: "Run scrape + report: reads every incident from the portal, then builds the report.", side: right}
+    - {target: reportButton, label: "Build report only: makes the report again from what is already saved. No portal needed.", side: right}
+    - {target: lastReport, label: "Nothing made yet, so the Open buttons are grey.", side: above}
+
+incident-running:
+  title: Incident Reports while it works
+  callouts:
+    - {target: statusChip, label: "'Running' means it is working. Please wait.", side: left}
+    - {target: runButton, label: "The Run button is grey until it finishes.", side: right}
+    - {target: progress, label: "The bar fills up as incidents are read from the portal.", side: right}
+    - {target: counts, label: "How many incidents are new, changed or the same.", side: right}
+    - {target: logPane, label: "Live log: each step, as it happens.", side: left, at: [700, 500]}
+
+incident-after:
+  title: Incident Reports when the report is ready
+  callouts:
+    - {target: statusChip, label: "'Done' means the report is ready.", side: left}
+    - {target: logPane, label: "The log says which files were written.", side: left, at: [800, 450]}
+    - {target: lastReport, label: "When the report was made, how many incidents, and the scope.", side: above}
+    - {target: openDashboard, label: "Open dashboard: the interactive web page.", side: above}
+    - {target: openExcel, label: "Open Excel: the workbook.", side: above}
+    - {target: openFolder, label: "Open folder: everything the report made.", side: above}
+
+incident-settings:
+  title: Incident Reports, Weights & settings
+  callouts:
+    - {target: settingsSubTab, label: "Weights & settings: how the report is worked out.", at: [400, 137]}
+    - {target: out_edit, label: "Output folder: where reports are saved (hidden in this picture).", at: [700, 188]}
+    - {target: workers_spin, label: "Workers: how many portal pages are read at once. Leave it as it is.", at: [300, 283]}
+    - {target: pseudo_check, label: "Tick to hide real client names in the reports.", at: [620, 326]}
+    - {target: open_last_check, label: "Tick to open the last report when the suite starts.", at: [620, 362]}
+    - {target: save_button, label: "Press Save when you change something.", side: left}
+
+incident-dashboard:
+  title: The incident dashboard (report.html)
+  background: "#ffffff"
+  callouts:
+    - {target: [200, 20, 430, 55], label: "The report's name, when it was made, and 'INTERNAL ONLY'.", side: right}
+    - {target: [208, 106, 458, 30], label: "Click a year to see only that year.", side: right}
+    - {target: [208, 178, 410, 18], label: "Jump to a part of the report.", side: right}
+    - {target: [214, 256, 1012, 84], label: "The big numbers: total, open, closed and more.", side: right, at: [1300, 300]}
+    - {target: [214, 350, 740, 110], label: "Charts: how many incidents are in each state.", side: right}
+
+incident-excel:
+  title: The incident Excel workbook (incidents.xlsx)
+  background: "#ffffff"
+  callouts:
+    - {target: sheetTab, label: "Raw Incidents: one row per incident. Other sheets are along the bottom.", at: [164, 922]}
+    - {target: col_incident_id, label: "Each incident's number.", at: [103, -22]}
+    - {target: col_status, label: "Its status: Closed, Review or Created.", at: [694, -22]}
+    - {target: col_created_date, label: "When it was opened.", at: [1327, -22]}
+    - {target: [263, 0, 260, 40], label: "Names, clients and descriptions are hidden in this picture.", at: [393, -22]}
+
+rmx-matrix:
+  title: Resource Matrix
+  callouts:
+    - {target: appTab, label: "Resource Matrix tab.", at: [640, 38]}
+    - {target: [31, 124, 267, 38], label: "Pick a month. Whole month or month so far is next to it.", at: [-22, 145]}
+    - {target: refreshButton, label: "Refresh from portal: downloads the newest numbers (asks for your code).", at: [1375, 95]}
+    - {target: pdfButton, label: "Save as PDF: a printable copy.", at: [1727, 95]}
+    - {target: legend, label: "What the colours mean: red is behind, orange is over capacity.", at: [1770, 194]}
+    - {target: departmentRow, label: "A department. Click the arrow to see its people (hidden in this picture).", at: [-22, 323]}
+    - {target: status, label: "A short note about what you are looking at (hidden in this picture).", side: above, at: [900, 840]}
+
+rmx-roster:
+  title: Resource Matrix, Roster
+  callouts:
+    - {target: rosterSubTab, label: "Roster: choose who is counted.", at: [270, 196]}
+    - {target: rosterSummary, label: "How many people are ticked.", side: right}
+    - {target: rosterFilter, label: "Type a name to find someone.", at: [-22, 308]}
+    - {target: rosterTree, label: "Departments with their people (hidden). Untick someone to leave them out.", side: right, at: [900, 500]}
+
+wtr-before:
+  title: Weekly Time Ledger, before a run
+  callouts:
+    - {target: appTab, label: "Weekly Time Ledger tab.", side: below}
+    - {target: weekEdit, label: "Pick the week.", at: [330, 170]}
+    - {target: lastWeek, label: "Or press this for last week.", at: [520, 170]}
+    - {target: runButton, label: "Run report: gets the week from the portal (asks for your code).", side: below}
+    - {target: peopleTree, label: "People: tick who goes in the report (names hidden).", at: [-22, 520]}
+    - {target: results, label: "The report shows here after a run.", at: [1100, 610]}
+
+wtr-running:
+  title: Weekly Time Ledger while it works
+  callouts:
+    - {target: runButton, label: "Run report is grey while it works.", side: below}
+    - {target: progress, label: "The bar shows how far it has got.", at: [1300, 743]}
+    - {target: log, label: "Each step is written here.", side: above, at: [600, 880]}
+
+wtr-after:
+  title: Weekly Time Ledger with a report
+  callouts:
+    - {target: windowLabel, label: "The weeks this report covers.", at: [900, 170]}
+    - {target: totalBox, label: "Total hours for everyone.", at: [700, 427]}
+    - {target: billableBox, label: "Billable hours: time for clients.", at: [1180, 427]}
+    - {target: nonbillableBox, label: "Non-billable hours: everything else.", at: [1660, 427]}
+    - {target: membersTable, label: "One row per person (hidden in this picture).", side: left, at: [1100, 600]}
+    - {target: saveExcel, label: "Save the report as Excel.", side: below}
+    - {target: savePdf, label: "Save it as PDF.", side: below}
+    - {target: emailButton, label: "Email it through Outlook.", side: below}
+
+wtr-departments:
+  title: Weekly Time Ledger, Departments
+  callouts:
+    - {target: departmentsTab, label: "Departments: totals for each team.", at: [720, 362]}
+    - {target: departmentsTable, label: "Hours, billable share and head count per department.", at: [1250, 406]}
+    - {target: [488, 241, 552, 38], label: "Focus a table: open a table in its own big tab.", at: [1080, 261]}
+
+wtr-roster:
+  title: Weekly Time Ledger, Roster
+  callouts:
+    - {target: rosterSubTab, label: "Roster: everyone the report knows about.", at: [270, 263]}
+    - {target: rosterTable, label: "Usernames, names and departments (hidden in this picture).", at: [-22, 500]}
+    - {target: saveRoster, label: "Save your changes.", side: right}
+
+wtr-rules:
+  title: Weekly Time Ledger, Rules
+  callouts:
+    - {target: rulesSubTab, label: "Rules: how hours are counted.", at: [330, 131]}
+    - {target: homeSubTab, label: "Home: back to the report.", at: [-22, 169]}
+    - {target: emailSubTab, label: "Email: who gets the report.", at: [420, 131]}
+    - {target: [272, 280, 1522, 192], label: "The four numbers behind every figure. Change them only if you are told to.", at: [1856, 376]}
+    - {target: [31, 521, 1762, 440], label: "What the colours in the report mean.", at: [1856, 600]}
+
+wtr-email:
+  title: Weekly Time Ledger, Email
+  callouts:
+    - {target: emailSubTab, label: "Email: the email settings.", side: below}
+    - {target: emailSender, label: "Send as: leave empty to use your own Outlook (hidden here).", at: [1856, 248]}
+    - {target: emailRecipients, label: "Who gets the test email (hidden), one per line.", at: [1856, 535]}
+    - {target: emailTest, label: "Send a test email now.", side: right}
+    - {target: emailValidate, label: "Validate setup: checks that Outlook is ready.", side: right}
+
+wtr-report-pdf:
+  title: A Weekly Time Ledger report page (PDF)
+  background: "#ffffff"
+  callouts:
+    - {target: pdfTitle, label: "The week and how many people and departments.", side: below, at: [1150, 150]}
+    - {target: pdfSummary, label: "Total, billable and non-billable hours.", side: left, at: [-20, 150]}
+    - {target: [46, 259, 1306, 20], label: "Blue rows are departments with their totals.", at: [-20, 269]}
+    - {target: [43, 600, 1312, 90], label: "White rows are people (hidden in this picture). Pink means fewer hours than expected.", at: [-20, 645]}
+
+rd-run:
+  title: Report Downloader, Run
+  callouts:
+    - {target: runSubTab, label: "Run: where you start the downloads.", at: [-22, 137]}
+    - {target: signinUser, label: "Your Reports portal sign-in comes from Settings (hidden).", side: right}
+    - {target: changeInSettings, label: "Change in Settings: go and change it.", at: [380, 371]}
+    - {target: reportsGroup, label: "Tick which reports to download.", side: right}
+    - {target: date0, label: "Pick the first and last day.", side: right}
+    - {target: startButton, label: "Start: downloads every ticked client.", side: below}
+    - {target: logGroup, label: "Progress log: what is happening.", side: left, at: [1100, 500]}
+
+rd-running:
+  title: Report Downloader while it works
+  callouts:
+    - {target: stopButton, label: "Stop: ends the run early.", side: right}
+    - {target: progressBar, label: "The bar fills up client by client.", side: below, at: [1300, 240]}
+    - {target: progressReport, label: "Which report it is on.", at: [730, 301]}
+    - {target: progressClient, label: "Which client it is on (hidden in this picture).", at: [800, 338]}
+    - {target: logGroup, label: "Every step is written in the log (hidden in this picture).", side: left, at: [1100, 600]}
+    - {target: copyLog, label: "Copy or save the log if something goes wrong.", at: [575, 862]}
+
+rd-clients:
+  title: Report Downloader, Clients
+  callouts:
+    - {target: clientsSubTab, label: "Clients: who gets reports.", at: [180, 192]}
+    - {target: clientList, label: "Tick a client to include it (names hidden).", side: right, at: [900, 400]}
+    - {target: btn_Selectall, label: "Select all or none.", side: above}
+    - {target: btn_Manageclients, label: "Manage clients: add or remove clients.", side: above}
+
+rd-folders:
+  title: Report Downloader, Save folders
+  callouts:
+    - {target: foldersSubTab, label: "Save folders: where files are saved.", at: [400, 137]}
+    - {target: parentEdit, label: "Pick one folder (hidden here)...", side: below}
+    - {target: chooseParent, label: "...with Choose folder, and the four folders below are made for you.", side: right}
+    - {target: effortPdf, label: "Each kind of file has its own folder.", at: [560, 341]}

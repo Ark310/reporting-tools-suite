@@ -10,6 +10,7 @@ window says so in a banner rather than silently mixing two periods.
 from __future__ import annotations
 
 import calendar
+import os
 from dataclasses import replace
 from datetime import date, timedelta
 
@@ -115,6 +116,7 @@ class MainWindow(QMainWindow):
         self.legend = self._legend()
         layout.addWidget(self.legend)
         self.banner = self._banner()
+        self.banner.setProperty("pii", True)  # blurred in user-guide screenshots
         layout.addWidget(self.banner)
 
         self.tabs = QTabWidget()
@@ -141,6 +143,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.tabs, 1)
 
         self.status = QLabel("")
+        self.status.setProperty("pii", True)  # blurred in user-guide screenshots
         self.status.setObjectName("statusLine")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -622,6 +625,8 @@ class MainWindow(QMainWindow):
         """
         if not self.settings.auto_refresh:
             return
+        if os.environ.get("SUITE_CAPTURE"):
+            return      # screenshot capture never touches the portal
         # The saved sign-in is the suite's shared Support-portal one.
         from reporting_suite.settings.settings_tab import has_credentials
 

@@ -1,0 +1,13 @@
+{
+  "id": "rmx-matrix",
+  "title": "Resource Matrix",
+  "callouts": {
+    "1": "Resource Matrix tab.",
+    "2": "Pick a month. Whole month or month so far is next to it.",
+    "3": "Refresh from portal: downloads the newest numbers (asks for your code).",
+    "4": "Save as PDF: a printable copy.",
+    "5": "What the colours mean: red is behind, orange is over capacity.",
+    "6": "A department. Click the arrow to see its people (hidden in this picture).",
+    "7": "A short note about what you are looking at (hidden in this picture)."
+  }
+}

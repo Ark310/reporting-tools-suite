@@ -1,0 +1,12 @@
+{
+  "id": "wtr-before",
+  "title": "Weekly Time Ledger, before a run",
+  "callouts": {
+    "1": "Weekly Time Ledger tab.",
+    "2": "Pick the week.",
+    "3": "Or press this for last week.",
+    "4": "Run report: gets the week from the portal (asks for your code).",
+    "5": "People: tick who goes in the report (names hidden).",
+    "6": "The report shows here after a run."
+  }
+}

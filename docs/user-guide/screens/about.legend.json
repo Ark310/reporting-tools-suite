@@ -1,0 +1,10 @@
+{
+  "id": "about",
+  "title": "The About box",
+  "callouts": {
+    "1": "The version of the whole suite.",
+    "2": "Who made it.",
+    "3": "The four apps inside, with their own versions.",
+    "4": "Security report: how the suite keeps your data safe."
+  }
+}

@@ -18,6 +18,7 @@ def _settings_widget() -> QWidget:
     lab = QLabel("Signs in with the Support portal sign-in above. Rules, email recipients and "
                  f"the roster are kept on this PC in {config.config_path().parent}, as before.")
     lab.setWordWrap(True)
+    lab.setProperty("pii", True)  # blurred in user-guide screenshots
     lab.setStyleSheet(f"color: {PALETTE['muted']};")
     return lab
 

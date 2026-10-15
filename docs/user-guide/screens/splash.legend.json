@@ -1,0 +1,9 @@
+{
+  "id": "splash",
+  "title": "The welcome picture",
+  "callouts": {
+    "1": "The Contoso logo flies in while the suite gets ready.",
+    "2": "The suite's name and version. Wait a moment and the main window opens by itself.",
+    "3": "You don't need to click anything here."
+  }
+}

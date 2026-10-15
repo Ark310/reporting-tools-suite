@@ -1,0 +1,13 @@
+{
+  "id": "settings-empty",
+  "title": "Settings on a new PC",
+  "callouts": {
+    "1": "Settings: the last tab. The suite opens here the first time.",
+    "2": "The welcome note tells you what to do first.",
+    "3": "Type your own Support portal username here.",
+    "4": "Type your password here. It is kept safely by Windows, never in a file.",
+    "5": "Press Save.",
+    "6": "Do the same for the Reports portal.",
+    "7": "Used the old separate apps? Press this to copy their sign-in instead."
+  }
+}

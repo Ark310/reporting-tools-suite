@@ -1,0 +1,10 @@
+{
+  "id": "rd-clients",
+  "title": "Report Downloader, Clients",
+  "callouts": {
+    "1": "Clients: who gets reports.",
+    "2": "Tick a client to include it (names hidden).",
+    "3": "Select all or none.",
+    "4": "Manage clients: add or remove clients."
+  }
+}

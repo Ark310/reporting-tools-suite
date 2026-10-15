@@ -294,6 +294,7 @@ class MainWindow(QMainWindow):
         head.addWidget(clear)
         lay.addLayout(head)
         self.log = QPlainTextEdit()
+        self.log.setProperty("pii", True)  # blurred in user-guide screenshots
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(5000)
         self.log.setObjectName("LogPane")

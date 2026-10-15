@@ -26,6 +26,7 @@ def _settings_widget() -> QWidget:
                  f"output folder are on the tab's “{SETTINGS_TAB}” page and kept in "
                  f"{appconfig.config_path()}.")
     lab.setWordWrap(True)
+    lab.setProperty("pii", True)  # blurred in user-guide screenshots
     lab.setStyleSheet(f"color: {PALETTE['muted']};")
     return lab
 

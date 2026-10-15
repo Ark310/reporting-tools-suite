@@ -127,6 +127,7 @@ class PortalSection(QFrame):
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         self.url = QLineEdit(cfg.get(f"{portal}_url", ""))
         self.username = QLineEdit(cfg.get(f"{portal}_username", ""))
+        self.username.setProperty("pii", True)  # blurred in user-guide screenshots
         self.username.setPlaceholderText("Your own portal username")
         self.password = QLineEdit()
         self.password.setEchoMode(QLineEdit.Password)

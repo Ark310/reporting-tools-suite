@@ -1,0 +1,11 @@
+{
+  "id": "wtr-rules",
+  "title": "Weekly Time Ledger, Rules",
+  "callouts": {
+    "1": "Rules: how hours are counted.",
+    "2": "Home: back to the report.",
+    "3": "Email: who gets the report.",
+    "4": "The four numbers behind every figure. Change them only if you are told to.",
+    "5": "What the colours in the report mean."
+  }
+}

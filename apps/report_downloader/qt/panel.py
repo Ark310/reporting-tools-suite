@@ -153,6 +153,7 @@ class DownloaderPanel(QWidget):
         form.setVerticalSpacing(8)
         self.url_display = QLineEdit()
         self.username_display = QLineEdit()
+        self.username_display.setProperty("pii", True)  # blurred in user-guide screenshots
         self.password_display = QLineEdit()
         for w in (self.url_display, self.username_display, self.password_display):
             w.setReadOnly(True)
@@ -233,6 +234,7 @@ class DownloaderPanel(QWidget):
         right.addWidget(self.progress_bar)
         self.progress_report_label = QLabel("")
         self.progress_client_label = QLabel("Idle")
+        self.progress_client_label.setProperty("pii", True)  # blurred in user-guide screenshots
         self.progress_client_label.setStyleSheet(f"color: {palette.MUTED};")
         right.addWidget(self.progress_report_label)
         right.addWidget(self.progress_client_label)
@@ -242,6 +244,7 @@ class DownloaderPanel(QWidget):
         ll.setContentsMargins(12, 18, 12, 12)
         ll.setSpacing(8)
         self.log_text = QPlainTextEdit()
+        self.log_text.setProperty("pii", True)  # blurred in user-guide screenshots
         self.log_text.setReadOnly(True)
         self.log_text.setLineWrapMode(QPlainTextEdit.WidgetWidth)
         self.log_text.setMinimumHeight(260)
@@ -292,6 +295,7 @@ class DownloaderPanel(QWidget):
         # reporting month is one click instead of four Browse dialogs.
         grid.addWidget(self._right("Create folders in:"), 0, 0)
         self.output_parent_edit = QLineEdit()
+        self.output_parent_edit.setProperty("pii", True)  # blurred in user-guide screenshots
         grid.addWidget(self.output_parent_edit, 0, 1)
         self.choose_parent_button = QPushButton("Choose folder…")
         self.choose_parent_button.clicked.connect(self._on_choose_output_parent)
@@ -310,6 +314,10 @@ class DownloaderPanel(QWidget):
         self.output_effort_excel_edit = QLineEdit()
         self.output_momentum_edit = QLineEdit()
         self.output_billing_edit = QLineEdit()
+        self.output_effort_pdf_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.output_effort_excel_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.output_momentum_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.output_billing_edit.setProperty("pii", True)  # blurred in user-guide screenshots
         self.browse_buttons: list[QPushButton] = []
         rows = [("Total Effort PDF:", self.output_effort_pdf_edit),
                 ("Total Effort Excel:", self.output_effort_excel_edit),

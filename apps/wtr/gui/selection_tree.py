@@ -50,6 +50,8 @@ class SelectionTree(QWidget):
         self.summary.setObjectName("headerSubtitle")
 
         self.tree = QTreeWidget()
+        self.tree.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.tree.setProperty("pii_scope", "members")  # only the person rows
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["Department / member", "Selected"])
         # Column 0 takes every remaining pixel and column 1 only what its text

@@ -1,0 +1,9 @@
+{
+  "id": "wtr-running",
+  "title": "Weekly Time Ledger while it works",
+  "callouts": {
+    "1": "Run report is grey while it works.",
+    "2": "The bar shows how far it has got.",
+    "3": "Each step is written here."
+  }
+}

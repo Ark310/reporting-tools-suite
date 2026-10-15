@@ -1,0 +1,14 @@
+{
+  "id": "wtr-after",
+  "title": "Weekly Time Ledger with a report",
+  "callouts": {
+    "1": "The weeks this report covers.",
+    "2": "Total hours for everyone.",
+    "3": "Billable hours: time for clients.",
+    "4": "Non-billable hours: everything else.",
+    "5": "One row per person (hidden in this picture).",
+    "6": "Save the report as Excel.",
+    "7": "Save it as PDF.",
+    "8": "Email it through Outlook."
+  }
+}

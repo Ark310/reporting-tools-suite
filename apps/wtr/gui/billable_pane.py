@@ -56,6 +56,7 @@ class BillableReviewPane(QWidget):
         intro.setObjectName("headerSubtitle")
 
         self.table = _table(COLUMNS)
+        self.table.setProperty("pii", True)  # blurred in user-guide screenshots
 
         # Export just this table, so the review can be pulled apart in Excel
         # without carrying the whole 3 MB workbook around.

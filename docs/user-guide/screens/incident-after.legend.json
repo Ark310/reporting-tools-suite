@@ -1,0 +1,12 @@
+{
+  "id": "incident-after",
+  "title": "Incident Reports when the report is ready",
+  "callouts": {
+    "1": "'Done' means the report is ready.",
+    "2": "The log says which files were written.",
+    "3": "When the report was made, how many incidents, and the scope.",
+    "4": "Open dashboard: the interactive web page.",
+    "5": "Open Excel: the workbook.",
+    "6": "Open folder: everything the report made."
+  }
+}

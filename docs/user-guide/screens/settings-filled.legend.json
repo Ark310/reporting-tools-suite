@@ -1,0 +1,12 @@
+{
+  "id": "settings-filled",
+  "title": "Settings after you have saved your sign-in",
+  "callouts": {
+    "1": "Your username (hidden in this picture).",
+    "2": "'•••••••• saved' means your password is stored. The box stays empty on purpose.",
+    "3": "Green text: the password is saved in Windows Credential Manager.",
+    "4": "Test sign-in: checks that your username and password work.",
+    "5": "Sign out of this session: forgets today's sign-in (your password stays saved).",
+    "6": "Shows whether you are signed in right now."
+  }
+}

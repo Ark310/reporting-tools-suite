@@ -1,0 +1,11 @@
+{
+  "id": "incident-running",
+  "title": "Incident Reports while it works",
+  "callouts": {
+    "1": "'Running' means it is working. Please wait.",
+    "2": "The Run button is grey until it finishes.",
+    "3": "The bar fills up as incidents are read from the portal.",
+    "4": "How many incidents are new, changed or the same.",
+    "5": "Live log: each step, as it happens."
+  }
+}

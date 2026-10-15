@@ -23,6 +23,7 @@ def _settings_widget() -> QWidget:
     lab = QLabel("Signs in with the Reports portal sign-in above. Save folders and the client "
                  f"list are kept on this PC in {folder}, as before.")
     lab.setWordWrap(True)
+    lab.setProperty("pii", True)  # blurred in user-guide screenshots
     lab.setStyleSheet(f"color: {PALETTE['muted']};")
     return lab
 

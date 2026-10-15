@@ -1,0 +1,10 @@
+{
+  "id": "settings-apps",
+  "title": "App notes at the bottom of Settings",
+  "callouts": {
+    "1": "Incident Reports: where its own settings live (folder paths hidden).",
+    "2": "Resource Matrix: where its exports and roster are kept.",
+    "3": "Weekly Time Ledger: where its rules and roster are kept.",
+    "4": "Report Downloader: where its folders and client list are kept."
+  }
+}

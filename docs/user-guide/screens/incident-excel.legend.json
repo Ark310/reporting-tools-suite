@@ -1,0 +1,11 @@
+{
+  "id": "incident-excel",
+  "title": "The incident Excel workbook (incidents.xlsx)",
+  "callouts": {
+    "1": "Raw Incidents: one row per incident. Other sheets are along the bottom.",
+    "2": "Each incident's number.",
+    "3": "Its status: Closed, Review or Created.",
+    "4": "When it was opened.",
+    "5": "Names, clients and descriptions are hidden in this picture."
+  }
+}

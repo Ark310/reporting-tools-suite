@@ -1,0 +1,11 @@
+{
+  "id": "wtr-email",
+  "title": "Weekly Time Ledger, Email",
+  "callouts": {
+    "1": "Email: the email settings.",
+    "2": "Send as: leave empty to use your own Outlook (hidden here).",
+    "3": "Who gets the test email (hidden), one per line.",
+    "4": "Send a test email now.",
+    "5": "Validate setup: checks that Outlook is ready."
+  }
+}

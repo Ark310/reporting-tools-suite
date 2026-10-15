@@ -320,6 +320,7 @@ class MainWindow(QMainWindow):
         # Roster stay here because they are what you touch to set up a run.
 
         self.log = QPlainTextEdit()
+        self.log.setProperty("pii", True)  # blurred in user-guide screenshots
         self.log.setReadOnly(True)
         self.progress = QProgressBar()
         self.progress.setRange(0, 4)
@@ -991,6 +992,7 @@ class _DeviationsPane(QWidget):
         self.heading = QLabel("No report yet.")
         self.heading.setObjectName("previewHeading")
         self.table = QTableWidget(0, 3)
+        self.table.setProperty("pii", True)  # blurred in user-guide screenshots
         enable_copy(self.table)
         self.table.setHorizontalHeaderLabels(["Kind", "Subject", "Detail"])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)

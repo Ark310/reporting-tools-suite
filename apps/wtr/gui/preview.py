@@ -156,6 +156,8 @@ class PreviewPane(QWidget):
 
         self.members = _table(MEMBER_COLUMNS)
         self.deviations = _table(DEVIATION_COLUMNS)
+        self.members.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.deviations.setProperty("pii", True)  # blurred in user-guide screenshots
         self.deviation_heading = QLabel("Deviations")
         self.deviation_heading.setObjectName("deviationHeading")
 

@@ -103,6 +103,7 @@ class SettingsPage(QWidget):
 
         out_row = QWidget(); out_lay = QHBoxLayout(out_row); out_lay.setContentsMargins(0, 0, 0, 0)
         self.out_edit = QLineEdit(cfg.get("output_dir") or appconfig.default_output_dir())
+        self.out_edit.setProperty("pii", True)  # blurred in user-guide screenshots
         browse = QPushButton("Browse…"); browse.clicked.connect(self._browse)
         browse.setProperty("secondary", True)
         out_lay.addWidget(self.out_edit); out_lay.addWidget(browse)
