@@ -382,6 +382,8 @@ class DownloaderPanel(QWidget):
             cfg = cfg_mod.load()
         except Exception:                       # noqa: BLE001
             cfg = cfg_mod.Config()
+        if cfg.read_failed:     # locked, not corrupt: rewriting would blank the legacy sign-in
+            return
         cfg.output_folder_effort_pdf = self.output_effort_pdf_edit.text()
         cfg.output_folder_effort_excel = self.output_effort_excel_edit.text()
         cfg.output_folder_momentum = self.output_momentum_edit.text()

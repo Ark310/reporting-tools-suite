@@ -25,3 +25,29 @@ def test_non_object_json_is_set_aside(tmp_path, monkeypatch, body):
     assert d["_load_error"]
     assert (p.parent / "settings.json.corrupt").exists()
     assert not p.exists()
+
+
+def test_read_oserror_leaves_file_in_place(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    p = store.settings_path(); p.parent.mkdir(parents=True); p.write_text('{"rmx": {}}', "utf-8")
+    from pathlib import Path
+
+    def locked(self, *a, **k):
+        raise PermissionError("locked by another process")
+    monkeypatch.setattr(Path, "read_text", locked)
+    d = store.load()
+    assert d["_load_error"] and d["support_url"] == store.DEFAULTS["support_url"]
+    assert p.exists()
+    assert not (p.parent / "settings.json.corrupt").exists()
+
+
+def test_failed_corrupt_rename_does_not_raise(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    p = store.settings_path(); p.parent.mkdir(parents=True); p.write_text("{oops", "utf-8")
+    from pathlib import Path
+
+    def no_rename(self, *a, **k):
+        raise PermissionError("in use")
+    monkeypatch.setattr(Path, "replace", no_rename)
+    d = store.load()
+    assert d["_load_error"] and d["support_url"] == store.DEFAULTS["support_url"]

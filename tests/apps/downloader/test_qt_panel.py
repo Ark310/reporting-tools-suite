@@ -485,3 +485,28 @@ def test_manage_clients_reloads_the_checklist(qapp, tmp_appdata, memory_vault, m
     monkeypatch.setattr(panel_mod, "RosterDialog", FakeDialog)
     p.client_list.manage_button.click()
     assert [e.name for e in p.client_list.entries] == ["Acme", "Zulu"]
+
+
+def test_start_does_not_rewrite_config_it_could_not_read(qapp, tmp_appdata, memory_vault,
+                                                          monkeypatch):
+    from report_downloader import config as cfg_mod
+    monkeypatch.setattr("report_downloader.qt.panel.start_worker", lambda *a: None)
+    path = cfg_mod.default_config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"url": "http://old/", "username": "legacy",
+                                "password_encrypted": "QUJD", "remember": True}),
+                    encoding="utf-8")
+    before = path.read_bytes()
+    real_read = Path.read_bytes
+
+    def locked(self):
+        if self == path:
+            raise PermissionError("held by OneDrive")
+        return real_read(self)
+    monkeypatch.setattr(Path, "read_bytes", locked)
+    _signin()
+    p = _panel()
+    p.set_test_state(clients=["Acme"], parent_dir=tmp_appdata)
+    p.start_button.click()
+    monkeypatch.setattr(Path, "read_bytes", real_read)
+    assert path.read_bytes() == before

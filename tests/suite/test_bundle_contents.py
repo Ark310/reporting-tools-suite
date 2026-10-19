@@ -77,3 +77,26 @@ def test_guard_ignores_nested_third_party_live_and_recon(tmp_path):
 @pytest.mark.skipif(not DIST.is_dir(), reason="dist/ not built yet")
 def test_built_bundle_has_no_project_data():
     assert offending(DIST) == []
+
+
+# Files the frozen code opens, at the path it resolves them to (relative to
+# _MEIPASS, i.e. dist/<App>/_internal): help.GUIDE_REL, about.SECURITY_REL,
+# app_icon.ICON_PATH, the splash manifest and every theme glyph.
+_SRC_THEME = Path(__file__).resolve().parents[2] / "reporting_suite" / "assets" / "theme"
+REQUIRED = ("docs/user-guide/Contoso-Reporting-Suite-User-Guide.pdf",
+            "docs/SECURITY-REPORT.md",
+            "reporting_suite/assets/suite.ico",
+            "reporting_suite/assets/splash/manifest.json",
+            *(f"reporting_suite/assets/theme/{p.name}" for p in sorted(_SRC_THEME.glob("*.png"))))
+
+
+@pytest.mark.skipif(not DIST.is_dir(), reason="dist/ not built yet")
+def test_built_bundle_has_required_files():
+    from reporting_suite.shell import about, help as help_mod
+    assert help_mod.GUIDE_REL in REQUIRED and about.SECURITY_REL in REQUIRED
+    assert any(r.startswith("reporting_suite/assets/theme/") for r in REQUIRED)
+    roots = sorted(DIST.glob("*/_internal"))
+    assert roots, "no <App>/_internal folder under dist/"
+    for meipass in roots:
+        missing = [r for r in REQUIRED if not (meipass / r).is_file()]
+        assert missing == [], f"{meipass}: {missing}"

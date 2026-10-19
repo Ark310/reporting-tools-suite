@@ -23,6 +23,9 @@ class Config:
     # Set by load() when the file could not be used as-is: shown in the panel's
     # banner instead of silently resetting. Never written by save().
     load_error: str = ""
+    # True when the file exists but could not be read (a lock, not corruption):
+    # nothing is known about its contents, so it must not be written over.
+    read_failed: bool = False
 
 
 def default_config_path() -> Path:
@@ -70,7 +73,8 @@ def load(path: Path | None = None) -> Config:
     except OSError as exc:
         # Left in place: a file OneDrive or antivirus is holding is fine once released.
         return Config(load_error=f"Report Downloader settings in {path} could not be read "
-                                 f"({exc.__class__.__name__}). Save folders were not loaded.")
+                                 f"({exc.__class__.__name__}). Save folders were not loaded.",
+                      read_failed=True)
     try:
         raw = json.loads(data.decode("utf-8"))
         if not isinstance(raw, dict):

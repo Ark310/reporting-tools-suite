@@ -1,5 +1,6 @@
 """Animated startup splash: logo fragments assemble, banner rises, fade out."""
 import json
+import logging
 import random
 from pathlib import Path
 from typing import Callable, Optional
@@ -182,6 +183,10 @@ class AnimatedSplash(QWidget):
             return
         self._fired = True
         # Callback first: closing the only window would otherwise quit the app.
-        if self._on_finished:
-            self._on_finished()
-        self.close()
+        try:
+            if self._on_finished:
+                self._on_finished()
+        except Exception:                       # noqa: BLE001 - the splash must never stick
+            logging.getLogger("reporting_suite").exception("Splash on_finished callback failed")
+        finally:
+            self.close()

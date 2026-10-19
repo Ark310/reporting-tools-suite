@@ -1,6 +1,6 @@
 """Capture the suite's screens for the user guide (Task 20).
 
-Runs the suite in-process with SUITE_CAPTURE=1 and grabs ONLY the suite's own
+Runs the suite in-process (portal auto-refresh patched out) and grabs ONLY the suite's own
 widgets (QWidget.grab), never the desktop. Every window is shown with
 WA_DontShowOnScreen, so nothing appears on screen while this runs.
 
@@ -29,7 +29,6 @@ import tempfile
 import time
 from pathlib import Path
 
-os.environ["SUITE_CAPTURE"] = "1"
 os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"       # 1 logical px == 1 image px
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -190,6 +189,7 @@ def install_read_only_guards() -> None:
     rmx_cal.save_holidays = rmx_cal.save_leave = noop
     for name in ("save_roster", "save_holidays", "save_leave"):
         setattr(rmx_mw, name, noop)
+    rmx_mw.MainWindow._maybe_auto_refresh = lambda self: None   # never touch the portal
     wtr_state.AppState.save = noop
     wtr_cfg.save = noop
     wtr_last.save_snapshot = noop

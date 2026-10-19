@@ -10,7 +10,6 @@ window says so in a banner rather than silently mixing two periods.
 from __future__ import annotations
 
 import calendar
-import os
 from dataclasses import replace
 from datetime import date, timedelta
 
@@ -625,8 +624,6 @@ class MainWindow(QMainWindow):
         """
         if not self.settings.auto_refresh:
             return
-        if os.environ.get("SUITE_CAPTURE"):
-            return      # screenshot capture never touches the portal
         # The saved sign-in is the suite's shared Support-portal one.
         from reporting_suite.settings.settings_tab import has_credentials
 

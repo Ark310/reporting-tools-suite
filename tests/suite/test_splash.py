@@ -59,3 +59,17 @@ def test_finish_callback_runs_before_window_closes(qapp):
         dummy.hide()
         QApplication.setQuitOnLastWindowClosed(prev)
         qapp.lastWindowClosed.disconnect()
+
+
+def test_raising_callback_still_closes_splash_and_logs(qapp, caplog):
+    import logging
+    from reporting_suite.shell.splash import AnimatedSplash
+    s = AnimatedSplash()
+
+    def boom():
+        raise RuntimeError("callback failed")
+    s.start(boom)
+    with caplog.at_level(logging.ERROR, logger="reporting_suite"):
+        s.close()
+    assert not s.isVisible()
+    assert any(r.exc_info and "callback failed" in str(r.exc_info[1]) for r in caplog.records)

@@ -22,13 +22,23 @@ def load() -> dict:
     out = json.loads(json.dumps(DEFAULTS))
     if p.exists():
         try:
-            data = json.loads(p.read_text("utf-8"))
+            text = p.read_text("utf-8")
+        except OSError as e:            # held by antivirus/OneDrive: fine once released
+            out["_load_error"] = ("Settings file could not be read right now and was left in place "
+                                  f"({e.__class__.__name__}). Defaults are shown; try again shortly.")
+            return out
+        try:
+            data = json.loads(text)
             if not isinstance(data, dict):
                 raise ValueError("not a JSON object")
             out.update(_strip(data))
-        except (ValueError, OSError) as e:
-            p.replace(p.with_name("settings.json.corrupt"))
-            out["_load_error"] = f"Settings file was unreadable and was set aside ({e.__class__.__name__})."
+        except ValueError as e:         # JSONDecodeError and UnicodeDecodeError
+            try:
+                p.replace(p.with_name("settings.json.corrupt"))
+                where = "was set aside"
+            except OSError:
+                where = "could not be moved aside"
+            out["_load_error"] = f"Settings file was unreadable and {where} ({e.__class__.__name__})."
     return out
 
 def save(d: dict) -> None:
