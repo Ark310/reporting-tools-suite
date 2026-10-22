@@ -188,3 +188,44 @@ def test_links_show_only_on_their_tab(qapp, tmp_appdata, memory_vault, monkeypat
     w.tabs.setCurrentWidget(inner)
     assert inner.report_links.isVisible()
     w.close()
+
+
+def test_stylesheet_has_secondary_disabled_rule():
+    from reporting_suite.shell.theme import stylesheet
+    css = stylesheet()
+    assert 'QPushButton[secondary="true"]:disabled' in css
+    assert css.index('QPushButton[secondary="true"]:disabled') > css.index('QPushButton[secondary="true"] {')
+
+
+def test_wrong_type_target_disables_with_reason(qapp, tmp_path, opened):
+    exe = tmp_path / "evil.exe"
+    exe.write_text("x")
+    links = ReportLinks(["Open last PDF"])
+    links.set_targets({"Open last PDF": str(exe)})
+    links.button("Open last PDF").click()
+    assert opened == []
+    assert not links.button("Open last PDF").isEnabled()
+    assert links.button("Open last PDF").toolTip() == "Can't open this file type"
+
+
+def test_incident_vanished_target_disables_button(qapp, tmp_appdata, memory_vault, monkeypatch,
+                                                  tmp_path, opened):
+    from reporting_suite.adapters import incident as ad
+    from reporting_suite.auth import hooks
+    from reporting_suite.settings.settings_tab import SettingsTab
+    from reporting_suite.shell.main_window import SuiteWindow
+    monkeypatch.setattr(hooks, "_shutdown", [])
+    tabs = ad.mount(SuiteWindow(), SettingsTab())
+    inner = tabs.widget(0)
+    good = tmp_path / "report.html"
+    good.write_text("x")
+    inner._last = {"html": str(good), "xlsx": str(tmp_path / "gone.xlsx"), "dir": str(tmp_path)}
+    inner.open_html_btn.setEnabled(True)
+    inner.open_html_btn.click()
+    assert len(opened) == 1
+    inner.open_xlsx_btn.setEnabled(True)
+    inner.open_xlsx_btn.click()
+    assert len(opened) == 1
+    assert not inner.open_xlsx_btn.isEnabled()
+    assert inner.open_xlsx_btn.toolTip() == "Report not found"
+    assert inner.open_html_btn.isEnabled()

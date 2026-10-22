@@ -43,3 +43,19 @@ def test_update_never_raises(tmp_appdata, monkeypatch):
     monkeypatch.setattr(os, "replace", locked)
     home_summary.update("rmx", last_pdf="a.pdf")
     assert home_summary.read() == {}
+
+
+def test_concurrent_updates_both_survive(tmp_appdata):
+    import threading
+    errors = []
+
+    def run(app):
+        for i in range(25):
+            home_summary.update(app, n=i)
+    ts = [threading.Thread(target=run, args=(a,)) for a in ("rmx", "wtr")]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    data = home_summary.read()
+    assert data["rmx"]["n"] == 24 and data["wtr"]["n"] == 24
+    assert [f.name for f in home_summary.path().parent.iterdir()] == ["home_summary.json"]
+    assert not errors

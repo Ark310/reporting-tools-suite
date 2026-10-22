@@ -76,11 +76,38 @@ def mount(window, settings_tab) -> QWidget:
     from incident_scraper.gui.main_window import RUN_IN_PROGRESS
     hooks.on_close_request(lambda: RUN_IN_PROGRESS if inner._thread is not None else None)
 
+    _guard_open(inner)
     window.set_app_widget(TAB, tabs)
     view = _settings_widget(model)
     settings_tab.add_app_section(TAB, view)
     tabs.run_page, tabs.settings_page, tabs.settings_view = inner, page, view.page
     return tabs
+
+
+def _guard_open(inner) -> None:
+    """The last-report bar's buttons open through the suite's safe opener; a target
+    that has vanished (or is a refused type) disables its button and opens nothing."""
+    from reporting_suite.shell.opener import open_output
+    from reporting_suite.shell.report_links import apply_verdict
+    original = inner._open
+
+    def guarded(path):
+        if not path:
+            original(path)                  # the app's own "build a report first" line
+            return
+        last = getattr(inner, "_last", None) or {}
+        for key, button in (("html", inner.open_html_btn), ("xlsx", inner.open_xlsx_btn),
+                            ("dir", inner.open_dir_btn)):
+            if last.get(key) == path:
+                if not apply_verdict(button, path):
+                    return
+                break
+        else:
+            from reporting_suite.shell.opener import classify
+            if classify(path) != "ok":
+                return
+        open_output(path)
+    inner._open = guarded
 
 
 def last_run() -> tuple[str, str | None]:

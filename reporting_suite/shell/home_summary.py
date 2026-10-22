@@ -7,9 +7,12 @@ from __future__ import annotations
 import json
 import logging
 import os
+import tempfile
+import threading
 from pathlib import Path
 
 _log = logging.getLogger("reporting_suite")
+_lock = threading.Lock()
 
 
 def path() -> Path:
@@ -27,6 +30,15 @@ def read() -> dict:
 
 def update(app: str, **values) -> None:
     try:
+        with _lock:
+            _merge_and_write(app, values)
+    except Exception:                       # noqa: BLE001
+        _log.warning("could not update home_summary.json", exc_info=True)
+
+
+def _merge_and_write(app: str, values: dict) -> None:
+    tmp_name = None
+    try:
         data = read()
         section = data.get(app)
         if not isinstance(section, dict):
@@ -35,8 +47,14 @@ def update(app: str, **values) -> None:
         data[app] = section
         p = path()
         p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(p.name + ".tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.replace(tmp, p)
-    except Exception:                       # noqa: BLE001
-        _log.warning("could not update home_summary.json", exc_info=True)
+        fd, tmp_name = tempfile.mkstemp(dir=p.parent, prefix="home_summary.", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+        os.replace(tmp_name, p)
+        tmp_name = None
+    finally:
+        if tmp_name:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass

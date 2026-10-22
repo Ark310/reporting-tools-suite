@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QWidget
 
 NOT_FOUND = "Report not found"
+WRONG_TYPE = "Can't open this file type"
 NONE_YET = "Nothing has been saved yet"
 
 # Buttons per app tab (Incident's own last-report bar already has Open dashboard /
@@ -26,6 +27,18 @@ LABELS = {
 }
 _KEYS = {"rmx": {"Open last PDF": "last_pdf"},
          "wtr": {"Open last Excel": "last_xlsx", "Open last PDF": "last_pdf"}}
+
+
+def apply_verdict(button, path) -> bool:
+    """One stat on click. True if the path may be opened; otherwise disable the
+    button and say why in its tooltip."""
+    from reporting_suite.shell.opener import classify
+    verdict = classify(str(path) if path else "")
+    if verdict == "ok":
+        return True
+    button.setEnabled(False)
+    button.setToolTip(NOT_FOUND if verdict == "missing" else WRONG_TYPE)
+    return False
 
 
 class ReportLinks(QWidget):
@@ -75,13 +88,7 @@ class ReportLinks(QWidget):
     def _click(self, label: str) -> None:
         path = self._paths.get(label)
         b = self._buttons[label]
-        try:
-            exists = bool(path) and os.path.exists(path)
-        except OSError:
-            exists = False
-        if not exists:
-            b.setEnabled(False)
-            b.setToolTip(NOT_FOUND)
+        if not apply_verdict(b, path):
             return
         from reporting_suite.shell.opener import open_output
         open_output(str(path))

@@ -40,6 +40,7 @@ def stylesheet() -> str:
     QPushButton:disabled {{ background: #b7bfd6; color: #eef1f7; }}
     QPushButton[secondary="true"] {{ background: {p['surface']}; color: {p['brand_deep']}; border: 1px solid {p['brand']}; }}
     QPushButton[secondary="true"]:hover {{ background: {p['header']}; }}
+    QPushButton[secondary="true"]:disabled {{ background: {p['bg']}; color: {p['muted']}; border: 1px solid {p['border']}; }}
     QPushButton[link="true"] {{ background: transparent; color: {p['brand']}; padding: 2px 0; text-align: left; }}
     QPushButton[link="true"]:hover {{ color: {p['brand_deep']}; text-decoration: underline; }}
     QPushButton[link="true"]:disabled {{ background: transparent; color: #b7bfd6; }}
