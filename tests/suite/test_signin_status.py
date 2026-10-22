@@ -46,30 +46,96 @@ def test_broker_emits_failed_with_friendly_text():
 
 def test_callbacks_run_without_the_lock():
     b = SessionBroker({"support": lambda: {"cookies": [], "origins": []}})
-    seen = []
-
+    held = []
     def cb(portal, state, detail):
-        done = threading.Event()
-        def other():                       # needs the portal lock if it were held
-            b._lock(portal).acquire(); b._lock(portal).release(); done.set()
-        threading.Thread(target=other, daemon=True).start()
-        seen.append(done.wait(2) and b.peek(portal) is None or state == "signed_in")
+        lk = b._lock(portal)
+        got = lk.acquire(blocking=False)    # free only if the broker is not holding it
+        if got:
+            lk.release()
+        held.append(not got)
     b.on_progress.append(cb)
     b.get_state("support")
-    assert seen and all(seen)
+    assert held == [False, False]
 
 
 def test_shared_progress_helper_reaches_listeners():
     got = []
+    good = lambda p, s, d: got.append((p, s, d))
+    def bad(*a):
+        raise ZeroDivisionError
+    progress.on_progress.extend([bad, good])
+    try:
+        progress.emit("reports", "signing_in")
+        progress.emit("reports", "failed", "nope")
+    finally:
+        progress.on_progress.remove(bad)
+        progress.on_progress.remove(good)
+    assert got == [("reports", "signing_in", ""), ("reports", "failed", "nope")]
+
+
+def test_waiter_does_not_announce_and_shares_failure():
+    started, release = threading.Event(), threading.Event()
+    def slow():
+        started.set(); release.wait(2); raise CredentialsMissing("x")
+    b = SessionBroker({"support": slow})
+    ev = _events(b)
+    errs = []
+    def call():
+        try: b.get_state("support")
+        except CredentialsMissing as e: errs.append(e)
+    t1 = threading.Thread(target=call); t1.start()
+    assert started.wait(2)
+    t2 = threading.Thread(target=call); t2.start()
+    time.sleep(0.2)
+    release.set(); t1.join(); t2.join()
+    states = [e[1] for e in ev]
+    assert states.count("signing_in") == 1          # the waiter stayed quiet
+    assert states.count("failed") == 2 and len(errs) == 2
+
+
+def test_base_exception_reports_failed():
+    def boom(): raise KeyboardInterrupt()
+    b = SessionBroker({"support": boom})
+    ev = _events(b)
+    with pytest.raises(KeyboardInterrupt):
+        b.get_state("support")
+    assert ev[-1][1] == "failed"
+
+
+def test_failed_is_sent_even_if_friendly_text_breaks(monkeypatch):
+    import reporting_suite.auth.errors as errors
+    monkeypatch.setattr(errors, "friendly_error", lambda *a, **k: 1 / 0)
+    def bad(): raise RuntimeError("orig")
+    b = SessionBroker({"support": bad})
+    ev = _events(b)
+    with pytest.raises(RuntimeError, match="orig"):
+        b.get_state("support")
+    assert ev[-1][1] == "failed"
+
+
+def test_auth_errors_module_is_qt_free():
+    import subprocess, sys
+    r = subprocess.run([sys.executable, "-c",
+        "import sys, reporting_suite.auth.errors, reporting_suite.auth.broker; "
+        "sys.exit(any(m.startswith('PySide6') for m in sys.modules))"], capture_output=True)
+    assert r.returncode == 0
+
+
+def test_suite_automation_login_failure_emits_failed_without_password(monkeypatch):
+    from report_downloader.automation.browser import LoginFailed
+    from report_downloader.qt.suite_automation import SuiteAutomation
+    def bad(page, **k): raise LoginFailed("wrong dummy-pass-2")
+    monkeypatch.setattr("report_downloader.automation.browser.login", bad)
+    got = []
     cb = lambda p, s, d: got.append((p, s, d))
     progress.on_progress.append(cb)
     try:
-        progress.emit("reports", "signing_in")
-        progress.on_progress.insert(0, lambda *a: 1 / 0)    # a bad listener is harmless
-        progress.emit("reports", "failed", "nope")
+        with pytest.raises(LoginFailed):
+            SuiteAutomation().login(object(), username="u", password="dummy-pass-2")
     finally:
-        progress.on_progress[:] = [c for c in progress.on_progress if c is not cb and c.__name__ != "<lambda>"]
-    assert got == [("reports", "signing_in", ""), ("reports", "failed", "nope")]
+        progress.on_progress.remove(cb)
+    assert [g[1] for g in got] == ["signing_in", "failed"]
+    assert "dummy-pass-2" not in got[-1][2] and got[-1][0] == "reports"
 
 
 def test_code_provider_reports_waiting_and_submitted(qapp):

@@ -45,9 +45,13 @@ class SessionBroker:
         ticket = self._done.get(portal, 0)  # attempts finished before we began waiting
         if portal in self._states:
             return self._states[portal]
-        # Announced outside the lock. Every caller that announced also reports the
-        # outcome (waiters too), so the indicator can never be left spinning.
-        self._progress(portal, "signing_in")
+        # Only a caller that finds nobody signing in announces it (outside the lock);
+        # a waiter must not overwrite the code prompt's state. Every caller reports
+        # its outcome, so the indicator can never be left spinning.
+        lk = self._lock(portal)
+        if lk.acquire(blocking=False):
+            lk.release()
+            self._progress(portal, "signing_in")
         try:
             with self._lock(portal):
                 if portal in self._states:
@@ -79,9 +83,13 @@ class SessionBroker:
     def _report_failure(self, portal, exc):
         if isinstance(exc, SignInCancelled):
             self._progress(portal, "cancelled")
-        else:
-            from reporting_suite.settings.settings_tab import friendly_error
-            self._progress(portal, "failed", friendly_error(exc))
+            return
+        try:
+            from reporting_suite.auth.errors import friendly_error
+            text = friendly_error(exc)
+        except Exception:       # noqa: BLE001 - always report, never mask the original error
+            text = "Sign-in failed."
+        self._progress(portal, "failed", text)
 
     def invalidate(self, portal, stale):
         with self._lock(portal):

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QFormLayout, QFrame, QHBoxLay
                                QWidget)
 
 from reporting_suite.auth import progress
+from reporting_suite.auth.errors import REDACTED, RedirectRejected, _scrub, friendly_error  # noqa: F401  (re-exported)
 from reporting_suite.settings import migrate, secrets, store
 from reporting_suite.settings.url_policy import UrlRejected, check
 from reporting_suite.shell.signin_status import SignInStatus
@@ -28,43 +29,11 @@ ACCENT = {"support": PALETTE["brand"], "reports": PALETTE["warm"]}
 SAVED_TEXT = "Password saved in Windows Credential Manager"
 SAVED_PLACEHOLDER = "•••••••• saved"
 ERROR_RED = "#c0392b"
-REDACTED = "••••"
 
 
 def has_credentials(portal: str) -> bool:
     user = store.load().get(f"{portal}_username", "") or ""
     return bool(user) and bool(secrets.load_password(portal, user))
-
-
-class RedirectRejected(RuntimeError):
-    """The Reports portal redirected off the allowed host before sign-in."""
-
-
-def _scrub(text: str, password: str) -> str:
-    return text.replace(password, REDACTED) if password else text
-
-
-def friendly_error(exc: BaseException, password: str = "") -> str:
-    """Operator-facing text for a failed sign-in. Never carries the password."""
-    from reporting_suite.auth.broker import SignInCancelled
-    from reporting_suite.auth.portals import CredentialsMissing
-    name = type(exc).__name__
-    if isinstance(exc, CredentialsMissing):
-        msg = "No sign-in is saved for this portal. Enter your username and password, then press Save."
-    elif isinstance(exc, SignInCancelled):
-        msg = "Sign-in was cancelled: no verification code was entered."
-    elif isinstance(exc, RedirectRejected):
-        msg = "The Reports portal redirected to an address that is not allowed."
-    elif isinstance(exc, UrlRejected):
-        msg = str(exc)                       # our own fixed text: "Not an allowed … address."
-    elif name == "LoginFailed":
-        detail = str(exc).strip()
-        msg = "The portal did not accept the sign-in." + (f" {detail}" if detail else "")
-    elif name == "SessionRejected":
-        msg = str(exc)
-    else:
-        msg = f"Sign-in failed ({name}). Check the address and your connection, then try again."
-    return _scrub(msg, password)
 
 
 def _muted(text: str, size: str = "9pt") -> QLabel:
@@ -156,6 +125,7 @@ class PortalSection(QFrame):
             b.setCursor(Qt.PointingHandCursor)
             b.setMinimumHeight(32)
             row.addWidget(b)
+        row.addStretch(1)
         lay.addLayout(row)
         self.signin_status = SignInStatus(portal)
         lay.addWidget(self.signin_status)
@@ -319,6 +289,7 @@ class PortalSection(QFrame):
         self._busy = False
         self.test_button.setEnabled(True)
         self.test_button.setText("Test sign-in")
+        self.signin_status.set_state("")     # the labels below own the Test sign-in result
         (self._ok if ok else self._fail)(msg)
 
     def sign_out(self) -> None:

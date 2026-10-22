@@ -44,7 +44,7 @@ class SuiteAutomation(PlaywrightAutomation):
         try:
             super().login(page, username=username, password=password)
         except BaseException as e:      # noqa: BLE001 - reported, then re-raised
-            from reporting_suite.settings.settings_tab import friendly_error
+            from reporting_suite.auth.errors import friendly_error
             progress.emit(PORTAL, "failed", friendly_error(e, password))
             raise
         progress.emit(PORTAL, "signed_in")
