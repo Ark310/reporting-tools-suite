@@ -14,6 +14,16 @@ from pathlib import Path
 from rmx.core.assemble import Basis
 from rmx.core.attribution import Attribution
 
+def _is_frozen() -> bool:
+    """True in a built exe. Uses the suite's check (PyInstaller or Nuitka, which
+    sets no sys.frozen); falls back to sys.frozen when rmx runs without the suite."""
+    try:
+        from reporting_suite.shell.paths import is_frozen
+    except ImportError:
+        return bool(getattr(sys, "frozen", False))
+    return is_frozen()
+
+
 APP_DIR_NAME = "ContosoResourceMatrix"
 SETTINGS_FILE = "settings.json"
 
@@ -41,7 +51,7 @@ def project_root() -> Path:
     unpack directory, `Raw Data/` was never found, and the app hung on its
     splash screen with an invisible modal behind it.
     """
-    if getattr(sys, "frozen", False):
+    if _is_frozen():
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parents[2]
 

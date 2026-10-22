@@ -248,6 +248,9 @@ a = Analysis(
 # plugin links Qt6Quick, and so on); filter the final lists by bundle path.
 a.binaries = [e for e in a.binaries if not qt_unused(e[0])]
 a.datas = [e for e in a.datas if not qt_unused(e[0])]
+# No log files: Chromium's install folder can hold a debug.log from the
+# developer's own runs (paths, crash notes); it must not ship.
+a.datas = [e for e in a.datas if not str(e[0]).lower().endswith(".log")]
 
 pyz = PYZ(a.pure)
 exe = EXE(

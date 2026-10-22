@@ -146,15 +146,25 @@ def main() -> int:
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(
         [str(ROOT / "apps"), str(ROOT), *filter(None, [env.get("PYTHONPATH")])])
+    args = nuitka_args()
+    # The version-resource post-step is only safe on a standalone exe. A onefile
+    # exe is a bootstrap with the whole payload appended after the PE image;
+    # UpdateResource rewrites the PE and drops (or corrupts) that payload.
+    if "--standalone" not in args or any(a.startswith("--onefile") for a in args):
+        raise SystemExit("nuitka_build: expected a standalone (not onefile) build; "
+                         "the version-resource post-step would corrupt a onefile exe.")
     started = time.monotonic()
-    rc = subprocess.call(nuitka_args(), cwd=ROOT, env=env)
+    rc = subprocess.call(args, cwd=ROOT, env=env)
     minutes = (time.monotonic() - started) / 60
     print(f"nuitka_build: Nuitka exited {rc} after {minutes:.1f} min", flush=True)
     if rc:
         return rc
     exe = DIST / EXE_NAME
-    if not exe.is_file():
-        print(f"nuitka_build: {exe} was not produced", file=sys.stderr)
+    # Standalone output is a folder (<name>.dist) beside the exe's DLLs; its absence
+    # means Nuitka produced something else (e.g. onefile) - do not touch it.
+    if not exe.is_file() or not any(DIST.glob("python3*.dll")):
+        print(f"nuitka_build: no standalone {exe} (with its DLLs) was produced",
+              file=sys.stderr)
         return 1
     write_version_resource(exe)
     print(f"nuitka_build: built {exe}", flush=True)

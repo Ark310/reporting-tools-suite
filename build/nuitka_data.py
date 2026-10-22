@@ -38,6 +38,8 @@ APP_ASSET_DIRS = [
     ROOT / "apps" / "wtr" / "_assets",
 ]
 
+NO_LOGS = "ms-playwright/*.log"
+
 DOC_FILES = [
     ("docs/user-guide/Contoso-Reporting-Suite-User-Guide.pdf",
      "docs/user-guide/Contoso-Reporting-Suite-User-Guide.pdf"),
@@ -131,6 +133,10 @@ def args() -> list[str]:
     for name in ("vader_lexicon.txt", "emoji_utf8_lexicon.txt"):
         out.append(f"--include-data-files={vader / name}=vaderSentiment/{name}")
     out += [f"--include-raw-dir={d}=ms-playwright/{d.name}" for d in browser_dirs()]
+    # No log files: Chromium's install folder can hold a debug.log from the
+    # developer's own runs (paths, crash notes). Nuitka matches this against the
+    # destination path with fnmatch, whose '*' also spans folders.
+    out.append(f"--noinclude-data-files={NO_LOGS}")
     return out
 
 

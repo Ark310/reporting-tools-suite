@@ -41,3 +41,43 @@ def test_load_password_vault_error_returns_empty():
 def test_unknown_portal_rejected(vault):
     with pytest.raises(KeyError):
         secrets.load_password("evil", "a")
+
+
+# --- SUITE_KEYRING_SERVICE_PREFIX: test/probe isolation from the real entries ---
+
+REAL_PREFIX = "ContosoReportingSuite/"
+
+
+def test_service_names_default_to_the_real_ones(monkeypatch):
+    monkeypatch.delenv(secrets.SERVICES_OVERRIDE_ENV, raising=False)
+    assert secrets.SERVICES_OVERRIDE_ENV == "SUITE_KEYRING_SERVICE_PREFIX"
+    assert secrets.service("support") == "ContosoReportingSuite/SupportPortal"
+    assert secrets.service("reports") == "ContosoReportingSuite/ReportsPortal"
+
+
+def test_the_prefix_override_changes_the_service_names(monkeypatch):
+    monkeypatch.setenv(secrets.SERVICES_OVERRIDE_ENV, "Contoso-Test-1234")
+    assert secrets.service("support") == "Contoso-Test-1234/SupportPortal"
+    assert secrets.service("reports") == "Contoso-Test-1234/ReportsPortal"
+
+
+def test_with_the_prefix_set_nothing_touches_the_real_service_names(vault, monkeypatch):
+    """Every read, write and delete goes to the prefixed names; a real entry
+    sitting in the vault is neither read, overwritten nor deleted."""
+    real = ("ContosoReportingSuite/SupportPortal", "alice")
+    vault.d[real] = "the-real-one"
+    calls = []
+    for name in ("get_password", "set_password", "delete_password"):
+        orig = getattr(vault, name)
+        def spy(s, u, *a, _orig=orig, _name=name):
+            calls.append((_name, s))
+            return _orig(s, u, *a)
+        monkeypatch.setattr(vault, name, spy)
+    monkeypatch.setenv(secrets.SERVICES_OVERRIDE_ENV, "Contoso-Test-1234")
+    for portal in ("support", "reports"):
+        assert secrets.load_password(portal, "alice") == ""
+        assert secrets.save_password(portal, "alice", "probe")
+        assert secrets.load_password(portal, "alice") == "probe"
+        secrets.forget(portal, "alice")
+    assert calls and all(not s.startswith(REAL_PREFIX) for _, s in calls), calls
+    assert vault.d == {real: "the-real-one"}

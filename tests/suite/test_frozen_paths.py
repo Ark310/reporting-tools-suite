@@ -177,3 +177,20 @@ def test_the_built_folder_holds_every_path_the_frozen_code_resolves(monkeypatch)
     assert any(browsers.glob("chromium-*/chrome-win/chrome.exe")), browsers
     assert any(browsers.glob("chromium_headless_shell-*")), browsers
     assert (root / "vaderSentiment" / "vader_lexicon.txt").is_file()
+
+
+def test_compiled_marker_alone_makes_paths_frozen(tmp_path, monkeypatch):
+    """Nuitka sets no sys.frozen: _nuitka_standalone() must read the real
+    __compiled__ global (here injected into the module) and accept only standalone."""
+    from types import SimpleNamespace
+    from reporting_suite.shell import paths
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    monkeypatch.delattr(sys, "_MEIPASS", raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "ContosoReportingSuite.exe"))
+    assert paths._nuitka_standalone() is False
+    monkeypatch.setitem(vars(paths), "__compiled__", SimpleNamespace(standalone=False))
+    assert paths._nuitka_standalone() is False and paths.is_frozen() is False
+    monkeypatch.setitem(vars(paths), "__compiled__", SimpleNamespace(standalone=True))
+    assert paths._nuitka_standalone() is True
+    assert paths.is_frozen() is True
+    assert paths.bundle_root() == tmp_path

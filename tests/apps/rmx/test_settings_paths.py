@@ -42,6 +42,25 @@ class TestProjectRoot:
         monkeypatch.setattr(sys, "executable", str(exe))
         assert project_root() != unpacked
 
+    def test_nuitka_without_sys_frozen_is_the_folder_holding_the_exe(self, monkeypatch, tmp_path):
+        """Nuitka sets no sys.frozen; the suite's paths.is_frozen() still knows."""
+        from reporting_suite.shell import paths
+        exe = tmp_path / "ContosoReportingSuite.exe"
+        monkeypatch.delattr(sys, "frozen", raising=False)
+        monkeypatch.delattr(sys, "_MEIPASS", raising=False)
+        monkeypatch.setattr(paths, "_nuitka_standalone", lambda: True)
+        monkeypatch.setattr(sys, "executable", str(exe))
+        assert project_root() == tmp_path
+
+    def test_without_the_suite_it_falls_back_to_sys_frozen(self, monkeypatch, tmp_path):
+        from rmx.store import settings as rmx_settings
+        from rmx.gui import __main__ as rmx_main
+        monkeypatch.setitem(sys.modules, "reporting_suite.shell.paths", None)   # ImportError
+        monkeypatch.delattr(sys, "frozen", raising=False)
+        assert rmx_settings._is_frozen() is False and rmx_main._is_frozen() is False
+        monkeypatch.setattr(sys, "frozen", True, raising=False)
+        assert rmx_settings._is_frozen() is True and rmx_main._is_frozen() is True
+
 
 class TestDataFolder:
     def test_defaults_to_raw_data_beside_the_app(self):

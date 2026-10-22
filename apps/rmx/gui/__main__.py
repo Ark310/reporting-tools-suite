@@ -22,13 +22,23 @@ import os
 import sys
 import traceback
 
+def _is_frozen() -> bool:
+    """True in a built exe. Uses the suite's check (PyInstaller or Nuitka, which
+    sets no sys.frozen); falls back to sys.frozen when rmx runs without the suite."""
+    try:
+        from reporting_suite.shell.paths import is_frozen
+    except ImportError:
+        return bool(getattr(sys, "frozen", False))
+    return is_frozen()
+
+
 LOG_NAME = "resource-matrix.log"
 _log_handle = None
 
 
 def log_path() -> str:
     """Beside the exe when frozen, beside the project when run from source."""
-    if getattr(sys, "frozen", False):
+    if _is_frozen():
         base = os.path.dirname(os.path.abspath(sys.executable))
     else:
         base = os.path.dirname(os.path.dirname(os.path.dirname(
@@ -65,7 +75,7 @@ def _start_logging() -> None:
         from rmx import __version__
         _log_handle.write(
             f"\n===== {_dt.datetime.now():%Y-%m-%d %H:%M:%S} "
-            f"v{__version__} frozen={getattr(sys, 'frozen', False)} =====\n")
+            f"v{__version__} frozen={_is_frozen()} =====\n")
         _log_handle.flush()
         # Catches what Python cannot: a hard crash inside Qt's C++ still
         # writes a stack here.

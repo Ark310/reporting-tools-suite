@@ -112,6 +112,28 @@ def test_built_bundle_has_no_project_data():
     assert offending(DIST) == []
 
 
+def log_files(dist: Path) -> list[str]:
+    """Every *.log inside a built app folder (the exe's folder, _internal included)."""
+    hits = []
+    for root in bundle_roots(dist):
+        app = root.parent if root.name.lower() == "_internal" else root
+        hits += [p.relative_to(app).as_posix() for p in app.rglob("*.log")]
+    return sorted(hits)
+
+
+def test_log_guard_finds_logs_in_both_layouts(tmp_path):
+    _make(tmp_path, "pyi/App/App.exe", "pyi/App/_internal/ms-playwright/c/debug.log",
+          "nk/App.dist/App.exe", "nk/App.dist/ms-playwright/c/chrome-win/debug.log",
+          "nk/build.log")
+    assert log_files(tmp_path / "pyi") == ["_internal/ms-playwright/c/debug.log"]
+    assert log_files(tmp_path / "nk/App.dist") == ["ms-playwright/c/chrome-win/debug.log"]
+
+
+@pytest.mark.skipif(not DIST.is_dir(), reason="dist/ not built yet")
+def test_built_bundle_has_no_log_files():
+    assert log_files(DIST) == []
+
+
 # Files the frozen code opens, at the path it resolves them to (relative to
 # bundle_root(): dist/<App>/_internal for PyInstaller, the exe folder for
 # Nuitka): help.GUIDE_REL, about.SECURITY_REL,
