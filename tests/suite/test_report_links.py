@@ -229,3 +229,5 @@ def test_incident_vanished_target_disables_button(qapp, tmp_appdata, memory_vaul
     assert not inner.open_xlsx_btn.isEnabled()
     assert inner.open_xlsx_btn.toolTip() == "Report not found"
     assert inner.open_html_btn.isEnabled()
+    inner.open_xlsx_btn.setEnabled(True)      # what the app's refresh does
+    assert inner.open_xlsx_btn.toolTip() == ""

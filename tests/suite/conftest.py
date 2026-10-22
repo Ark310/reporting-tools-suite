@@ -20,23 +20,25 @@ def _collect_on_main_thread():
 
 @pytest.fixture(autouse=True)
 def _restore_adapter_wrappers():
-    """Adapters wrap export_pdf / write_pdf / the WTR workbook writer at mount; put the
-    originals back after each test so wrappers never stack or leak across tests."""
+    """Adapters wrap export_pdf / write_pdf at mount; unwrap them after each test so
+    wrappers never stack or leak. Modules first imported during the test are covered
+    too: whatever wrapper is found is replaced by its recorded original."""
     import sys
-    targets = [("rmx.gui.pdf_export", "export_pdf"), ("wtr.report.pdf_writer", "write_pdf"),
-               ("wtr.report.excel_writer", "write_workbook")]
-    saved = []
+    targets = [("rmx.gui.pdf_export", "export_pdf"), ("wtr.report.pdf_writer", "write_pdf")]
+    before = {}
     for mod, name in targets:
         m = sys.modules.get(mod)
         if m is not None:
-            saved.append((m, name, getattr(m, name)))
+            before[mod] = getattr(m, name)
     yield
     for mod, name in targets:
         m = sys.modules.get(mod)
-        if m is not None and not any(m is s[0] and name == s[1] for s in saved):
-            saved.append((m, name, None))
-    for m, name, original in saved:
-        if original is not None:
-            wrapped = getattr(m, name)
-            setattr(m, name, getattr(original, "_suite_original", original)
-                    if getattr(original, "_suite_wrapped", False) else original)
+        if m is None:
+            continue
+        if mod in before:
+            setattr(m, name, before[mod])
+        else:
+            current = getattr(m, name)
+            while getattr(current, "_suite_wrapped", False):
+                current = current._suite_original
+            setattr(m, name, current)

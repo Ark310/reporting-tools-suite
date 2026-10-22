@@ -88,7 +88,7 @@ def _guard_open(inner) -> None:
     """The last-report bar's buttons open through the suite's safe opener; a target
     that has vanished (or is a refused type) disables its button and opens nothing."""
     from reporting_suite.shell.opener import open_output
-    from reporting_suite.shell.report_links import apply_verdict
+    from reporting_suite.shell.report_links import NOT_FOUND, WRONG_TYPE, apply_verdict
     original = inner._open
 
     def guarded(path):
@@ -108,6 +108,20 @@ def _guard_open(inner) -> None:
                 return
         open_output(path)
     inner._open = guarded
+
+    from PySide6.QtCore import QEvent, QObject
+
+    class _ClearStale(QObject):
+        """The app re-enables its buttons on a refresh; a "not found" tooltip from an
+        earlier click would then be wrong, so clear it."""
+        def eventFilter(self, obj, event):
+            if (event.type() == QEvent.EnabledChange and obj.isEnabled()
+                    and obj.toolTip() in (NOT_FOUND, WRONG_TYPE)):
+                obj.setToolTip("")
+            return False
+    inner._stale_tooltip_filter = flt = _ClearStale(inner)
+    for b in (inner.open_html_btn, inner.open_xlsx_btn, inner.open_dir_btn):
+        b.installEventFilter(flt)
 
 
 def last_run() -> tuple[str, str | None]:

@@ -73,6 +73,7 @@ def _attach_links(window, inner) -> None:
             _refresh_current()
             return pages
         export_and_record._suite_wrapped = True
+        export_and_record._suite_original = original
         pdf_export.export_pdf = export_and_record
     _CURRENT[0] = links
     if hasattr(window, "attach_report_links"):
