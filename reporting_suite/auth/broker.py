@@ -17,6 +17,9 @@ class SessionBroker:
         self._done: dict[str, int] = {}
         self._failure: dict[str, tuple[int, BaseException]] = {}
         self.on_change: list[Callable[[str, bool], None]] = []
+        # (portal, state, detail). "signing_in" is delivered while the portal lock is
+        # held: listeners must be quick and must not call get_state or invalidate
+        # (queued Qt signal emits are fine). Other states arrive after the lock is released.
         self.on_progress: list[Callable[[str, str, str], None]] = []
 
     def _progress(self, portal, state, detail=""):
@@ -45,13 +48,6 @@ class SessionBroker:
         ticket = self._done.get(portal, 0)  # attempts finished before we began waiting
         if portal in self._states:
             return self._states[portal]
-        # Only a caller that finds nobody signing in announces it (outside the lock);
-        # a waiter must not overwrite the code prompt's state. Every caller reports
-        # its outcome, so the indicator can never be left spinning.
-        lk = self._lock(portal)
-        if lk.acquire(blocking=False):
-            lk.release()
-            self._progress(portal, "signing_in")
         try:
             with self._lock(portal):
                 if portal in self._states:
@@ -62,6 +58,8 @@ class SessionBroker:
                     failed = self._failure.get(portal)
                     if failed and failed[0] > ticket:
                         raise failed[1]  # an attempt we waited on failed: share it, don't re-prompt
+                    # Delivered under the portal lock, right before the sign-in runs.
+                    self._progress(portal, "signing_in")
                     try:
                         state = self._sign_in[portal]()
                     except BaseException as e:

@@ -46,16 +46,16 @@ def test_broker_emits_failed_with_friendly_text():
 
 def test_callbacks_run_without_the_lock():
     b = SessionBroker({"support": lambda: {"cookies": [], "origins": []}})
-    held = []
+    held = {}
     def cb(portal, state, detail):
         lk = b._lock(portal)
         got = lk.acquire(blocking=False)    # free only if the broker is not holding it
         if got:
             lk.release()
-        held.append(not got)
+        held[state] = not got
     b.on_progress.append(cb)
     b.get_state("support")
-    assert held == [False, False]
+    assert held == {"signing_in": True, "signed_in": False}   # outcome is after unlock
 
 
 def test_shared_progress_helper_reaches_listeners():
@@ -197,3 +197,77 @@ def test_worker_thread_progress_reaches_widget_via_bridge(qapp):
     t.start(); t.join()
     qapp.processEvents()
     assert win.home.signin_status("support").text() == "Waiting for your 2-factor code…"
+
+
+def test_signing_in_follows_a_failure_still_exiting():
+    """A second caller gets signing_in before its sign_in runs, even if the first
+    attempt's failure is still being reported."""
+    calls = []
+    def fn():
+        calls.append("run")
+        if len(calls) == 1: raise CredentialsMissing("x")
+        return {"cookies": [], "origins": []}
+    b = SessionBroker({"support": fn})
+    order = []
+    b.on_progress.append(lambda p, s, d: order.append(s))
+    with pytest.raises(CredentialsMissing):
+        b.get_state("support")
+    b.get_state("support")
+    assert order == ["signing_in", "failed", "signing_in", "signed_in"]
+
+
+def test_signing_in_emitted_before_sign_in_runs():
+    order = []
+    b = SessionBroker({"support": lambda: order.append("run") or {"cookies": [], "origins": []}})
+    b.on_progress.append(lambda p, s, d: order.append(s))
+    b.get_state("support")
+    assert order == ["signing_in", "run", "signed_in"]
+
+
+def test_signing_in_after_invalidate():
+    b = SessionBroker({"support": lambda: {"cookies": [], "origins": []}})
+    ev = _events(b)
+    st = b.get_state("support")
+    b.invalidate("support", st)
+    ev.clear()
+    b.get_state("support")
+    assert [e[1] for e in ev] == ["signing_in", "signed_in"]
+
+
+def test_cached_caller_emits_nothing():
+    b = SessionBroker({"support": lambda: {"cookies": [], "origins": []}})
+    b.get_state("support")
+    ev = _events(b)
+    b.get_state("support")
+    assert ev == []
+
+
+def test_two_concurrent_callers_one_signing_in_before_waiting_code():
+    started, release = threading.Event(), threading.Event()
+    box = {}
+    def fn():
+        started.set()
+        box["b"]._progress("support", "waiting_code")   # what the code provider does
+        release.wait(2)
+        return {"cookies": [], "origins": []}
+    b = box["b"] = SessionBroker({"support": fn})
+    order = []
+    b.on_progress.append(lambda p, s, d: order.append(s))
+    ts = [threading.Thread(target=lambda: b.get_state("support")) for _ in range(2)]
+    ts[0].start(); assert started.wait(2)
+    ts[1].start(); time.sleep(0.2); release.set()
+    [t.join() for t in ts]
+    assert order.count("signing_in") == 1
+    assert order.index("signing_in") < order.index("waiting_code")
+
+
+def test_bridge_listener_does_not_touch_the_broker(qapp):
+    """signing_in is delivered under the portal lock: the bridge must only emit a signal."""
+    from reporting_suite.__main__ import _SessionBridge
+    from PySide6.QtWidgets import QWidget
+    w = QWidget()
+    bridge = _SessionBridge(w)
+    b = SessionBroker({"support": lambda: {"cookies": [], "origins": []}})
+    b.peek = b.invalidate = lambda *a, **k: pytest.fail("listener touched the broker")
+    b.on_progress.append(bridge.progress)
+    b.get_state("support")      # would deadlock or fail if the listener re-entered the broker
