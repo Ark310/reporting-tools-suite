@@ -4,6 +4,10 @@ Two sub-tabs: "Run & report" is the app's own window embedded as a child widget
 (scope, run buttons, live log, last-report bar), and "Weights & settings" is its
 settings form as a page. Sign-in is the suite's shared Support-portal session;
 when none is set up, the run page's message links to the suite's Settings tab.
+
+The suite's Settings tab shows a second SettingsPage. Both pages and the run page
+are bound to one shared settings model (reporting_suite.settings.app_models), so a save
+in either page shows in the other at once.
 """
 from __future__ import annotations
 
@@ -19,16 +23,24 @@ def _label(name: str) -> str:
     return name.replace("&", "&&")          # a bare & is a mnemonic in a tab label
 
 
-def _settings_widget() -> QWidget:
-    from reporting_suite.shell.theme import PALETTE
-    from incident_scraper import appconfig
-    lab = QLabel("Signs in with the Support portal sign-in above. Weights, workers and the "
-                 f"output folder are on the tab's “{SETTINGS_TAB}” page and kept in "
-                 f"{appconfig.config_path()}.")
-    lab.setWordWrap(True)
-    lab.setProperty("pii", True)  # blurred in user-guide screenshots
-    lab.setStyleSheet(f"color: {PALETTE['muted']};")
-    return lab
+def _settings_widget(model) -> QWidget:
+    """The Settings tab's view: the same SettingsPage as the sub-tab, same model."""
+    from PySide6.QtWidgets import QVBoxLayout
+    from reporting_suite.settings.app_section import note, unnest_scrolls
+    from incident_scraper.gui.settings_dialog import SettingsPage
+
+    page = SettingsPage(model.load())
+    page.persist = model.save
+    model.bind(page, page.reload)
+    unnest_scrolls(page)
+    host = QWidget()
+    lay = QVBoxLayout(host)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.addWidget(note(f"The same settings as the tab's “{SETTINGS_TAB}” page; "
+                       "saving here updates it too."))
+    lay.addWidget(page)
+    host.page = page
+    return host
 
 
 def mount(window, settings_tab) -> QWidget:
@@ -36,9 +48,15 @@ def mount(window, settings_tab) -> QWidget:
     from incident_scraper.gui.main_window import MainWindow
     from incident_scraper.gui.settings_dialog import SettingsPage
 
+    from reporting_suite.settings.app_models import model_for
+    model = model_for("incident")
+
     inner = MainWindow(embedded=True)
     inner.setWindowFlags(Qt.Widget)
     page = SettingsPage(appconfig.load())
+    page.persist = model.save
+    model.bind(page, page.reload)
+    model.bind(inner, inner.reload_settings)
 
     tabs = QTabWidget()
     tabs.addTab(inner, _label(RUN_TAB))
@@ -46,7 +64,6 @@ def mount(window, settings_tab) -> QWidget:
 
     inner.show_settings_page = lambda: tabs.setCurrentWidget(page)
     inner.suite_show_settings = window.show_settings
-    page.saved.connect(lambda _vals: inner.reload_settings())
 
     def on_suite_tab(_index: int) -> None:
         # The sign-in may have been set up in Settings since this tab was built.
@@ -60,8 +77,9 @@ def mount(window, settings_tab) -> QWidget:
     hooks.on_close_request(lambda: RUN_IN_PROGRESS if inner._thread is not None else None)
 
     window.set_app_widget(TAB, tabs)
-    settings_tab.add_app_section(TAB, _settings_widget())
-    tabs.run_page, tabs.settings_page = inner, page
+    view = _settings_widget(model)
+    settings_tab.add_app_section(TAB, view)
+    tabs.run_page, tabs.settings_page, tabs.settings_view = inner, page, view.page
     return tabs
 
 

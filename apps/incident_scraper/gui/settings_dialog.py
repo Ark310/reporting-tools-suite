@@ -4,7 +4,12 @@ In the Contoso Reporting Suite this is the Incident tab's "Weights & settings"
 sub-tab (SettingsPage). Portal URL, username and password are no longer here:
 they live in the suite's Settings tab. Every other field keeps its default, range
 and persistence (~/.contoso/incident_settings.json via appconfig).
-SettingsDialog wraps the same page for the standalone app."""
+SettingsDialog wraps the same page for the standalone app.
+
+In the suite the page is shown twice (this sub-tab and the suite's Settings tab),
+both bound to one shared model: the suite sets `persist` so Save writes through
+it, and calls `reload()` when the other view saves. Standalone, `persist` is None
+and Save writes appconfig exactly as before."""
 from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (QDialog, QFormLayout, QLineEdit, QSpinBox, QCheckBox,
@@ -88,6 +93,9 @@ class SettingsPage(QWidget):
         super().__init__(parent)
         self._cfg = dict(cfg)
         self.info_buttons = {}
+        # Suite binding: when set, Save hands the values to this callable (the
+        # shared settings model) instead of writing appconfig itself.
+        self.persist = None
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
@@ -198,6 +206,9 @@ class SettingsPage(QWidget):
         self.save_button.clicked.connect(self.save)
         bar.addWidget(self.save_button)
         outer.addLayout(bar)
+        # What the fields showed when last loaded or saved, so reload() changes
+        # only the fields that changed on disk and keeps unsaved edits elsewhere.
+        self._loaded = self.values()
 
     def _browse(self):
         d = QFileDialog.getExistingDirectory(self, "Select output folder", self.out_edit.text())
@@ -236,9 +247,67 @@ class SettingsPage(QWidget):
         # Keys this page does not edit (the old portal_url/username, the window
         # geometry) are written back as they were loaded rather than reset.
         self._cfg = {**self._cfg, **vals}
-        appconfig.save(self._cfg)
+        self._loaded = vals
+        if self.persist is not None:
+            self.persist(vals)
+        else:
+            appconfig.save(self._cfg)
         self.saved.emit(vals)
         return vals
+
+    @staticmethod
+    def _shown(cfg: dict) -> dict:
+        """`cfg` in the shape values() returns, with the defaults __init__ uses."""
+        eff = cfg.get("effort_weights") or {}
+        snt = cfg.get("sentiment_weights") or {}
+        reasons = {}
+        for name, val in (cfg.get("reason_weights") or {}).items():
+            try:
+                reasons[str(name)] = float(val)
+            except (TypeError, ValueError):
+                reasons[str(name)] = 1.0
+        return {
+            "output_dir": cfg.get("output_dir") or appconfig.default_output_dir(),
+            "workers": int(cfg.get("workers") or 4),
+            "pseudonymize": bool(cfg.get("pseudonymize")),
+            "open_last_on_startup": bool(cfg.get("open_last_on_startup")),
+            "effort_weights": {k: float(eff.get(k, d)) for k, d in
+                               (("quality", 0.45), ("volume", 0.25), ("recurrence", 0.30))},
+            "sentiment_weights": {k: float(snt.get(k, d)) for k, d in
+                                  (("description", 0.25), ("initial_review", 0.20),
+                                   ("resolution", 0.45), ("comments", 0.10))},
+            "reason_weights": reasons,
+        }
+
+    def reload(self, cfg: dict | None = None) -> None:
+        """Show the saved settings again (after the other view saved).
+
+        Only fields whose saved value changed since this page last loaded or
+        saved are updated, so an edit not yet saved here is kept."""
+        cfg = appconfig.load() if cfg is None else cfg
+        self._cfg = {**self._cfg, **cfg}
+        new = self._shown(cfg)
+        old = self._loaded
+        if new["output_dir"] != old.get("output_dir"):
+            self.out_edit.setText(new["output_dir"])
+        if new["workers"] != old.get("workers"):
+            self.workers_spin.setValue(new["workers"])
+        if new["pseudonymize"] != old.get("pseudonymize"):
+            self.pseudo_check.setChecked(new["pseudonymize"])
+        if new["open_last_on_startup"] != old.get("open_last_on_startup"):
+            self.open_last_check.setChecked(new["open_last_on_startup"])
+        for key, spins in (("effort_weights", self.effort_spins),
+                           ("sentiment_weights", self.sentiment_spins)):
+            for k, spin in spins.items():
+                if new[key][k] != (old.get(key) or {}).get(k):
+                    spin.setValue(new[key][k])
+        if new["reason_weights"] != old.get("reason_weights"):
+            self.reason_table.setRowCount(0)
+            for r, (name, val) in enumerate(sorted(new["reason_weights"].items())):
+                self.reason_table.insertRow(r)
+                self.reason_table.setItem(r, 0, QTableWidgetItem(str(name)))
+                self.reason_table.setItem(r, 1, QTableWidgetItem(str(val)))
+        self._loaded = new
 
 
 class SettingsDialog(QDialog):

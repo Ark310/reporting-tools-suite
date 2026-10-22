@@ -1,8 +1,10 @@
 """Mounts Report Downloader as the suite's "Report Downloader" tab.
 
-The panel owns every widget; this places its three pages in sub-tabs, adds the
-app's note to Settings, and registers the shutdown hook that disconnects the
-shared Reports-portal session when the suite closes.
+The panel owns every widget. This module places its three pages in sub-tabs and
+puts a second "Save folders" page (the same FoldersPage class) in Settings. Both
+pages are bound to one shared settings model, so a save in either shows in the
+other. It also registers the shutdown hook that disconnects the shared
+Reports-portal session when the suite closes.
 """
 from __future__ import annotations
 
@@ -10,22 +12,30 @@ import tempfile
 import threading
 from pathlib import Path
 
-from PySide6.QtWidgets import QLabel, QTabWidget, QWidget
+from PySide6.QtWidgets import QTabWidget, QWidget
 
 TAB = "Report Downloader"
 SHUTDOWN_TIMEOUT_S = 30
 
 
-def _settings_widget() -> QWidget:
-    from report_downloader import config as cfg_mod
-    from reporting_suite.shell.theme import PALETTE
-    folder = cfg_mod.default_config_path().parent
-    lab = QLabel("Signs in with the Reports portal sign-in above. Save folders and the client "
-                 f"list are kept on this PC in {folder}, as before.")
-    lab.setWordWrap(True)
-    lab.setProperty("pii", True)  # blurred in user-guide screenshots
-    lab.setStyleSheet(f"color: {PALETTE['muted']};")
-    return lab
+def _settings_widget(model) -> QWidget:
+    """The Settings tab's view: a second FoldersPage, with its own Save button."""
+    from PySide6.QtWidgets import QVBoxLayout
+    from reporting_suite.settings.app_section import note, unnest_scrolls
+    from report_downloader.qt.panel import FoldersPage
+
+    page = FoldersPage(save_button=True)
+    page.reload(model.load())
+    page.persist = model.save
+    model.bind(page, lambda: page.reload(model.load()))
+    host = QWidget()
+    lay = QVBoxLayout(host)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.addWidget(note("The same save folders as the tab's “Save folders” page; saving here "
+                       "updates it too. The tab saves them when a run starts."))
+    lay.addWidget(unnest_scrolls(page))
+    host.page = page
+    return host
 
 
 def _disconnect_now() -> None:
@@ -72,7 +82,12 @@ def mount(window, settings_tab) -> QWidget:
     from reporting_suite.auth import hooks
     from report_downloader.qt.panel import DownloaderPanel
 
+    from reporting_suite.settings.app_models import model_for
+    model = model_for("downloader")
+
     panel = DownloaderPanel(on_open_settings=window.show_settings)
+    panel.persist_folders = model.save
+    model.bind(panel.folders_page, lambda: panel.folders_page.reload(model.load()))
     tabs = QTabWidget()
     tabs.setObjectName("rdTabs")
     tabs.addTab(panel.run_page, "Run")
@@ -84,7 +99,9 @@ def mount(window, settings_tab) -> QWidget:
     panel.hide()
     tabs.panel = panel
     window.set_app_widget(TAB, tabs)
-    settings_tab.add_app_section(TAB, _settings_widget())
+    view = _settings_widget(model)
+    settings_tab.add_app_section(TAB, view)
+    tabs.settings_view = view.page
     hooks.on_shutdown(_disconnect_reports)
     return tabs
 

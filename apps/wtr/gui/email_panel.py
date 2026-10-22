@@ -9,6 +9,9 @@ The weekly scheduler was removed in the Contoso Reporting Tools Suite (spec
 
 Every outbound action takes an injected seam (`dispatcher`, `probe`), so a test can
 drive this panel without sending mail or starting Outlook.
+
+In the suite the panel is shown twice (the tab's Email page and the Settings tab);
+`values()` is what a save writes and `reload()` shows what the other one saved.
 """
 from __future__ import annotations
 
@@ -125,6 +128,31 @@ class EmailPanel(QWidget):
             self.recipients.setPlainText(
                 "\n".join(config.get("email_recipients") or []))
             self.subject.setText(config.get("email_subject") or "")
+        finally:
+            self._applying = False
+
+    def values(self) -> dict:
+        """The three keys this panel edits, as `_on_changed` stores them."""
+        return {"email_sender": self.sender.text().strip() or None,
+                "email_recipients": self.recipient_list(),
+                "email_subject": self.subject.text().strip() or None}
+
+    def reload(self, config: dict) -> None:
+        """Show `config`'s email keys, updating `self._config` in place.
+
+        A field already showing the saved value is left alone, so the view
+        being typed in keeps its cursor."""
+        self._applying = True
+        try:
+            for key in ("email_sender", "email_recipients", "email_subject"):
+                self._config[key] = config.get(key)
+            if (self.sender.text().strip() or None) != config.get("email_sender"):
+                self.sender.setText(config.get("email_sender") or "")
+            if self.recipient_list() != list(config.get("email_recipients") or []):
+                self.recipients.setPlainText(
+                    "\n".join(config.get("email_recipients") or []))
+            if (self.subject.text().strip() or None) != config.get("email_subject"):
+                self.subject.setText(config.get("email_subject") or "")
         finally:
             self._applying = False
 

@@ -1,8 +1,17 @@
 """Mounts the Weekly Time Ledger as the suite's "Weekly Time Ledger" tab.
 
 WTR's own window is embedded as a child widget, menu bar and all. Its Rules and
-Email panes are already tabs inside that window, so they stay there as sub-tabs;
-Settings only gets a short note on where sign-in and WTR's settings live.
+Email panes are tabs inside that window and stay there. The suite's Settings tab
+shows a second RulesPanel and a second EmailPanel:
+
+* Rules: both panels are bound to the window's one AppState, which is where WTR
+  keeps the live rules, so an edit in either shows in the other at once. The
+  Settings view's "Save rules" writes the four rules through the shared settings
+  model. On the tab they are still saved by "Save roster & selection", as before.
+* Email: both panels save on every edit, as the tab always did, through the
+  shared model. It writes only the three email keys, merged over the file as it
+  is now. The tab used to write back its whole start-up copy of the config, which
+  could put back stale rules. Each panel reloads when the other saves.
 """
 from __future__ import annotations
 
@@ -12,25 +21,92 @@ from PySide6.QtWidgets import QLabel, QWidget
 TAB = "Weekly Time Ledger"
 
 
-def _settings_widget() -> QWidget:
-    from reporting_suite.shell.theme import PALETTE
-    from wtr.store import config
-    lab = QLabel("Signs in with the Support portal sign-in above. Rules, email recipients and "
-                 f"the roster are kept on this PC in {config.config_path().parent}, as before.")
-    lab.setWordWrap(True)
-    lab.setProperty("pii", True)  # blurred in user-guide screenshots
-    lab.setStyleSheet(f"color: {PALETTE['muted']};")
-    return lab
+def _settings_widget(inner, model) -> QWidget:
+    """Second Rules and Email panels, bound to the window's state and the model."""
+    from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout
+    from reporting_suite.settings.app_section import SubTabs, note, unnest_scrolls
+    from wtr.gui.email_panel import EmailPanel
+    from wtr.gui.rules_panel import RulesPanel
+
+    rules = RulesPanel()
+    rules.set_state(inner.state)
+    rules.rules_changed.connect(inner.rules_panel.refresh)
+    inner.rules_panel.rules_changed.connect(rules.refresh)
+
+    save_rules = QPushButton("Save rules")
+    status = QLabel("")
+    status.setObjectName("headerSubtitle")
+
+    def on_save_rules() -> None:
+        try:
+            model.save(inner.state.settings_fields())
+        except OSError as exc:
+            status.setText(f"Could not save the rules: {exc}")
+            return
+        status.setText("Rules saved.")
+    save_rules.clicked.connect(on_save_rules)
+
+    rules_page = QWidget()
+    rl = QVBoxLayout(rules_page)
+    rl.setContentsMargins(12, 12, 12, 4)
+    rl.addWidget(note("The same rules as the tab's Rules page; a change shows there at once. "
+                      "Save rules keeps them for next time (the tab's “Save roster & "
+                      "selection” saves them too)."))
+    bar = QHBoxLayout()
+    bar.addWidget(save_rules)
+    bar.addWidget(status, 1)
+    rl.addLayout(bar)
+    rl.addWidget(unnest_scrolls(rules))
+
+    email = EmailPanel()
+    email.set_config(model.load())
+    # A test send needs a report from a run, which lives on the tab.
+    email.send_button.hide()
+    email.settings_changed.connect(lambda: _save_email(inner, model, email))
+    email_page = QWidget()
+    el = QVBoxLayout(email_page)
+    el.setContentsMargins(12, 12, 12, 4)
+    el.addWidget(note("The same email settings as the tab's Email page, saved as you type. "
+                      "Test sends are made from the tab's Email page."))
+    el.addWidget(unnest_scrolls(email))
+
+    tabs = SubTabs()
+    tabs.setObjectName("wtrSettingsTabs")
+    tabs.addTab(rules_page, "Rules")
+    tabs.addTab(email_page, "Email")
+    inner.settings_rules, inner.settings_email = rules, email
+    inner.settings_rules_save = save_rules
+    return tabs
+
+
+def _save_email(inner, model, panel) -> None:
+    model.save(panel.values())
+    inner._log("Email settings saved.")
 
 
 def mount(window, settings_tab) -> QWidget:
     from reporting_suite.auth import hooks
     from wtr.gui.main_window import MainWindow
 
+    from reporting_suite.settings.app_models import model_for
+    model = model_for("wtr")
+
     inner = MainWindow(embedded=True)
     inner.setWindowFlags(Qt.Widget)
     window.set_app_widget(TAB, inner)
-    settings_tab.add_app_section(TAB, _settings_widget())
+    view = _settings_widget(inner, model)
+    settings_tab.add_app_section(TAB, view)
+
+    # The tab's Email page saves through the model too (see the module doc).
+    inner.email_panel.settings_changed.disconnect(inner._on_email_settings_changed)
+    inner.email_panel.settings_changed.connect(
+        lambda: _save_email(inner, model, inner.email_panel))
+
+    def reload_email() -> None:
+        cfg = model.load()
+        inner.email_panel.reload(cfg)       # also refreshes inner._config in place
+        inner.settings_email.reload(cfg)
+    model.bind(inner, reload_email)
 
     def save_pending_roster() -> None:
         # Standalone, closing the window saved pending roster edits

@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Callable, Optional
 
-from PySide6.QtCore import QDate, QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QDate, QEvent, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDateEdit, QFileDialog, QFormLayout,
                                QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
@@ -75,10 +75,10 @@ def _muted(text: str) -> QLabel:
     return lab
 
 
-def _scroll_page(name: str) -> tuple[QScrollArea, QVBoxLayout]:
+def _scroll_page(name: str, area: Optional[QScrollArea] = None) -> tuple[QScrollArea, QVBoxLayout]:
     """A sub-tab: a scroll area so a short screen still reaches every control
     (gui.py's scrolling canvas existed for exactly this)."""
-    area = QScrollArea()
+    area = QScrollArea() if area is None else area
     area.setObjectName(name)
     area.setWidgetResizable(True)
     area.setFrameShape(QFrame.NoFrame)
@@ -103,6 +103,172 @@ class _ShowWatcher(QObject):
         return False
 
 
+FOLDER_KEYS = ("output_folder_effort_pdf", "output_folder_effort_excel",
+               "output_folder_momentum", "output_folder_billing")
+
+
+class FoldersPage(QScrollArea):
+    """The "Save folders" page: the four save locations and the create-in-one-go helper.
+
+    DownloaderPanel builds one for its sub-tab, and the suite's Settings tab shows a
+    second one. Both are bound to the same settings model. The Settings copy has
+    a Save button (`save_button=True`). The tab's copy is saved when Start is
+    pressed, as before."""
+
+    saved = Signal()
+
+    def __init__(self, ask_directory: Optional[Callable[[str], str]] = None, *,
+                 save_button: bool = False) -> None:
+        super().__init__()
+        _scroll_page("rdFoldersPage", self)
+        lay = self.widget().layout()
+        self._ask = ask_directory
+        self.folder_status_kind = ""
+        self.persist: Optional[Callable[[dict], object]] = None
+        self._loaded: dict = {}
+
+        self.save_locations_group = QGroupBox("Save locations")
+        self.save_locations_group.setMaximumWidth(980)
+        grid = QGridLayout(self.save_locations_group)
+        grid.setContentsMargins(14, 20, 14, 14)
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(10)
+        grid.setColumnStretch(1, 1)
+
+        # One folder picked here creates all four below, so starting a new
+        # reporting month is one click instead of four Browse dialogs.
+        grid.addWidget(self._right("Create folders in:"), 0, 0)
+        self.output_parent_edit = QLineEdit()
+        self.output_parent_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        grid.addWidget(self.output_parent_edit, 0, 1)
+        self.choose_parent_button = QPushButton("Choose folder…")
+        self.choose_parent_button.clicked.connect(self._on_choose_output_parent)
+        grid.addWidget(self.choose_parent_button, 0, 2)
+
+        self.folder_status_label = QLabel("")
+        self.folder_status_label.setWordWrap(True)
+        grid.addWidget(self.folder_status_label, 1, 1, 1, 2)
+
+        rule = QFrame()
+        rule.setFrameShape(QFrame.HLine)
+        rule.setStyleSheet(f"color: {palette.BORDER};")
+        grid.addWidget(rule, 2, 0, 1, 3)
+
+        self.output_effort_pdf_edit = QLineEdit()
+        self.output_effort_excel_edit = QLineEdit()
+        self.output_momentum_edit = QLineEdit()
+        self.output_billing_edit = QLineEdit()
+        self.output_effort_pdf_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.output_effort_excel_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.output_momentum_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.output_billing_edit.setProperty("pii", True)  # blurred in user-guide screenshots
+        self.browse_buttons: list[QPushButton] = []
+        rows = [("Total Effort PDF:", self.output_effort_pdf_edit),
+                ("Total Effort Excel:", self.output_effort_excel_edit),
+                ("Momentum:", self.output_momentum_edit),
+                ("Billing output:", self.output_billing_edit)]
+        for offset, (label_text, edit) in enumerate(rows):
+            r = offset + 3
+            grid.addWidget(self._right(label_text), r, 0)
+            grid.addWidget(edit, r, 1)
+            browse = QPushButton("Browse…")
+            browse.setProperty("secondary", True)
+            browse.clicked.connect(lambda _c=False, e=edit: self._browse_for(e))
+            grid.addWidget(browse, r, 2)
+            self.browse_buttons.append(browse)
+        self.save_button: Optional[QPushButton] = None
+        if save_button:
+            self.save_button = QPushButton("Save")
+            self.save_button.clicked.connect(self.save)
+            grid.addWidget(self.save_button, 7, 2)
+        lay.addWidget(self.save_locations_group)
+        lay.addWidget(_muted("Save folders and the client list are kept on this PC, as before."))
+        lay.addStretch(1)
+
+    @staticmethod
+    def _right(text: str) -> QLabel:
+        lab = QLabel(text)
+        lab.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        return lab
+
+    def _edits(self) -> tuple[QLineEdit, QLineEdit, QLineEdit, QLineEdit]:
+        return (self.output_effort_pdf_edit, self.output_effort_excel_edit,
+                self.output_momentum_edit, self.output_billing_edit)
+
+    # --- values and sync ---------------------------------------------------
+
+    def values(self) -> dict:
+        """The four folders, under their config.json keys."""
+        return {k: e.text() for k, e in zip(FOLDER_KEYS, self._edits())}
+
+    def mark_loaded(self) -> None:
+        """Record the fields as matching the saved file."""
+        self._loaded = self.values()
+
+    def reload(self, cfg: dict) -> None:
+        """Show the saved folders again. A field whose saved value has not
+        changed since this page last loaded or saved keeps any unsaved edit."""
+        for key, edit in zip(FOLDER_KEYS, self._edits()):
+            new = cfg.get(key, "") or ""
+            if new != self._loaded.get(key):
+                edit.setText(new)
+        self._loaded = {k: cfg.get(k, "") or "" for k in FOLDER_KEYS}
+
+    def save(self) -> bool:
+        if self.persist is None:
+            return False
+        vals = self.values()
+        self._loaded = vals
+        try:
+            ok = self.persist(vals)
+        except OSError as exc:
+            self._set_folder_status("error", f"Could not save the folder settings: {exc}")
+            return False
+        if ok is False:
+            self._set_folder_status("error", "Not saved: the Report Downloader settings file "
+                                             "could not be read, so it was left as it is.")
+            return False
+        self._set_folder_status("ok", "✓ Saved")
+        self.saved.emit()
+        return True
+
+    # --- folder pickers ------------------------------------------------------
+
+    def _ask_directory(self, initial: str) -> str:
+        if self._ask is not None:
+            return self._ask(initial)
+        return QFileDialog.getExistingDirectory(self, "Choose folder", initial)
+
+    def _set_folder_status(self, kind: str, text: str) -> None:
+        self.folder_status_kind = kind
+        colour = palette.OK if kind == "ok" else palette.ERROR
+        self.folder_status_label.setStyleSheet(f"color: {colour};")
+        self.folder_status_label.setText(text)
+
+    def _on_choose_output_parent(self) -> None:
+        """Create the four save locations inside a folder the user picks.
+
+        Overwrites whatever the four fields held; existing folders are reused.
+        A failure leaves every field untouched and says why."""
+        chosen = self._ask_directory(self.output_parent_edit.text() or str(Path.home()))
+        if not chosen:
+            return
+        try:
+            created = folders.create_output_folders(chosen)
+        except folders.FolderCreationFailed as exc:
+            self._set_folder_status("error", str(exc))
+            return
+        self.output_parent_edit.setText(chosen)
+        for edit, path in zip(self._edits(), created):
+            edit.setText(str(path))
+        self._set_folder_status("ok", f"✓ Ready — {len(created)} folders created or reused in {chosen}")
+
+    def _browse_for(self, edit: QLineEdit) -> None:
+        folder = self._ask_directory(edit.text() or str(Path.home()))
+        if folder:
+            edit.setText(folder)
+
+
 class DownloaderPanel(QWidget):
     def __init__(self, parent: Optional[QWidget] = None, *,
                  on_open_settings: Optional[Callable[[], None]] = None) -> None:
@@ -111,7 +277,9 @@ class DownloaderPanel(QWidget):
         self.events: queue.Queue = queue.Queue()
         self.stop_flag = threading.Event()
         self.worker_thread: threading.Thread | None = None
-        self.folder_status_kind = ""
+        # Suite binding: when set, _save_config hands the four folders to this
+        # (the shared settings model, which keeps the read_failed rule).
+        self.persist_folders: Optional[Callable[[dict], object]] = None
 
         self._build_run_page()
         self._build_clients_page()
@@ -282,65 +450,21 @@ class DownloaderPanel(QWidget):
         lay.addWidget(self.client_list, 1)
 
     def _build_folders_page(self) -> None:
-        self.folders_page, lay = _scroll_page("rdFoldersPage")
-        self.save_locations_group = QGroupBox("Save locations")
-        self.save_locations_group.setMaximumWidth(980)
-        grid = QGridLayout(self.save_locations_group)
-        grid.setContentsMargins(14, 20, 14, 14)
-        grid.setHorizontalSpacing(10)
-        grid.setVerticalSpacing(10)
-        grid.setColumnStretch(1, 1)
+        # The page is its own class so the suite's Settings tab can show a second
+        # one. The panel keeps its old attribute names for the same widgets, and
+        # the folder dialog still goes through self._ask_directory.
+        page = FoldersPage(ask_directory=lambda initial: self._ask_directory(initial))
+        self.folders_page = page
+        self.save_locations_group = page.save_locations_group
+        self.output_parent_edit = page.output_parent_edit
+        self.choose_parent_button = page.choose_parent_button
+        self.folder_status_label = page.folder_status_label
+        self.output_effort_pdf_edit = page.output_effort_pdf_edit
+        self.output_effort_excel_edit = page.output_effort_excel_edit
+        self.output_momentum_edit = page.output_momentum_edit
+        self.output_billing_edit = page.output_billing_edit
+        self.browse_buttons = page.browse_buttons
 
-        # One folder picked here creates all four below, so starting a new
-        # reporting month is one click instead of four Browse dialogs.
-        grid.addWidget(self._right("Create folders in:"), 0, 0)
-        self.output_parent_edit = QLineEdit()
-        self.output_parent_edit.setProperty("pii", True)  # blurred in user-guide screenshots
-        grid.addWidget(self.output_parent_edit, 0, 1)
-        self.choose_parent_button = QPushButton("Choose folder…")
-        self.choose_parent_button.clicked.connect(self._on_choose_output_parent)
-        grid.addWidget(self.choose_parent_button, 0, 2)
-
-        self.folder_status_label = QLabel("")
-        self.folder_status_label.setWordWrap(True)
-        grid.addWidget(self.folder_status_label, 1, 1, 1, 2)
-
-        rule = QFrame()
-        rule.setFrameShape(QFrame.HLine)
-        rule.setStyleSheet(f"color: {palette.BORDER};")
-        grid.addWidget(rule, 2, 0, 1, 3)
-
-        self.output_effort_pdf_edit = QLineEdit()
-        self.output_effort_excel_edit = QLineEdit()
-        self.output_momentum_edit = QLineEdit()
-        self.output_billing_edit = QLineEdit()
-        self.output_effort_pdf_edit.setProperty("pii", True)  # blurred in user-guide screenshots
-        self.output_effort_excel_edit.setProperty("pii", True)  # blurred in user-guide screenshots
-        self.output_momentum_edit.setProperty("pii", True)  # blurred in user-guide screenshots
-        self.output_billing_edit.setProperty("pii", True)  # blurred in user-guide screenshots
-        self.browse_buttons: list[QPushButton] = []
-        rows = [("Total Effort PDF:", self.output_effort_pdf_edit),
-                ("Total Effort Excel:", self.output_effort_excel_edit),
-                ("Momentum:", self.output_momentum_edit),
-                ("Billing output:", self.output_billing_edit)]
-        for offset, (label_text, edit) in enumerate(rows):
-            r = offset + 3
-            grid.addWidget(self._right(label_text), r, 0)
-            grid.addWidget(edit, r, 1)
-            browse = QPushButton("Browse…")
-            browse.setProperty("secondary", True)
-            browse.clicked.connect(lambda _c=False, e=edit: self._browse_for(e))
-            grid.addWidget(browse, r, 2)
-            self.browse_buttons.append(browse)
-        lay.addWidget(self.save_locations_group)
-        lay.addWidget(_muted("Save folders and the client list are kept on this PC, as before."))
-        lay.addStretch(1)
-
-    @staticmethod
-    def _right(text: str) -> QLabel:
-        lab = QLabel(text)
-        lab.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        return lab
 
     # --- settings-backed sign-in display ---------------------------------
 
@@ -368,6 +492,7 @@ class DownloaderPanel(QWidget):
         self.output_effort_excel_edit.setText(cfg.output_folder_effort_excel)
         self.output_momentum_edit.setText(cfg.output_folder_momentum)
         self.output_billing_edit.setText(cfg.output_folder_billing)
+        self.folders_page.mark_loaded()
         if cfg.load_error:
             self.banner.setText(cfg.load_error)
             self.banner.show()
@@ -378,6 +503,10 @@ class DownloaderPanel(QWidget):
         Only the four folders are this screen's to change. url, username, the
         encrypted password and remember are re-read and written back as they
         were, so the file still reads the way the old app left it."""
+        if self.persist_folders is not None:    # the suite: same rules, via the model
+            self.folders_page.mark_loaded()
+            self.persist_folders(self.folders_page.values())
+            return
         try:
             cfg = cfg_mod.load()
         except Exception:                       # noqa: BLE001
@@ -401,35 +530,18 @@ class DownloaderPanel(QWidget):
             "Log files (*.log);;Text files (*.txt);;All files (*.*)")
         return path
 
+    @property
+    def folder_status_kind(self) -> str:
+        return self.folders_page.folder_status_kind
+
     def _set_folder_status(self, kind: str, text: str) -> None:
-        self.folder_status_kind = kind
-        colour = palette.OK if kind == "ok" else palette.ERROR
-        self.folder_status_label.setStyleSheet(f"color: {colour};")
-        self.folder_status_label.setText(text)
+        self.folders_page._set_folder_status(kind, text)
 
     def _on_choose_output_parent(self) -> None:
-        """Create the four save locations inside a folder the user picks.
-
-        Overwrites whatever the four fields held; existing folders are reused.
-        A failure leaves every field untouched and says why."""
-        chosen = self._ask_directory(self.output_parent_edit.text() or str(Path.home()))
-        if not chosen:
-            return
-        try:
-            created = folders.create_output_folders(chosen)
-        except folders.FolderCreationFailed as exc:
-            self._set_folder_status("error", str(exc))
-            return
-        self.output_parent_edit.setText(chosen)
-        for edit, path in zip((self.output_effort_pdf_edit, self.output_effort_excel_edit,
-                               self.output_momentum_edit, self.output_billing_edit), created):
-            edit.setText(str(path))
-        self._set_folder_status("ok", f"✓ Ready — {len(created)} folders created or reused in {chosen}")
+        self.folders_page._on_choose_output_parent()
 
     def _browse_for(self, edit: QLineEdit) -> None:
-        folder = self._ask_directory(edit.text() or str(Path.home()))
-        if folder:
-            edit.setText(folder)
+        self.folders_page._browse_for(edit)
 
     def _on_manage_clients(self) -> None:
         dialog = RosterDialog(self.clients_page.window())
