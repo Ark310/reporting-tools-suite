@@ -103,7 +103,22 @@ def mount(window, settings_tab) -> QWidget:
     settings_tab.add_app_section(TAB, view)
     tabs.settings_view = view.page
     hooks.on_shutdown(_disconnect_reports)
+    _attach_links(window, panel)
     return tabs
+
+
+def _attach_links(window, panel) -> None:
+    """"Open reports folder": the parent folder the panel shows, else the common
+    parent of the four save folders in the saved config."""
+    from reporting_suite.shell.report_links import LABELS, ReportLinks, last_reports
+
+    def targets() -> dict:
+        typed = panel.output_parent_edit.text().strip()
+        return {"Open reports folder": typed or last_reports("downloader")["Open reports folder"]}
+    links = ReportLinks(LABELS["downloader"], provider=targets)
+    panel.report_links = links
+    if hasattr(window, "attach_report_links"):
+        window.attach_report_links(TAB, links)
 
 
 def last_run() -> tuple[str, str | None]:

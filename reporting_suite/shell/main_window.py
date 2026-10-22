@@ -58,6 +58,31 @@ class SuiteWindow(QMainWindow):
             self.tabs.setCurrentIndex(i)
         old.deleteLater()
 
+    def attach_report_links(self, name, links) -> None:
+        """Show `links` (a ReportLinks) at the top-right of the tab bar while the
+        app tab `name` is current. Nothing wraps the tab's own widget."""
+        from PySide6.QtWidgets import QHBoxLayout
+        host = getattr(self, "_links_host", None)
+        if host is None:
+            host = self._links_host = QWidget()
+            hl = QHBoxLayout(host)
+            hl.setContentsMargins(0, 2, 0, 2)
+            self._links_by_tab = {}
+            self.tabs.setCornerWidget(host, Qt.TopRightCorner)
+            self.tabs.currentChanged.connect(lambda _i: self._sync_report_links())
+        host.layout().addWidget(links)
+        self._links_by_tab[name] = links
+        self._sync_report_links()
+
+    def _sync_report_links(self) -> None:
+        current = self.tabs.tabText(self.tabs.currentIndex())
+        for tab, links in self._links_by_tab.items():
+            on = tab == current
+            if on:
+                links.refresh()
+            links.setVisible(on)
+        self._links_host.setVisible(current in self._links_by_tab)
+
     def show_settings(self):
         self.tabs.setCurrentIndex(self.tabs.count() - 1)
 

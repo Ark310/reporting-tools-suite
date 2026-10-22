@@ -17,6 +17,8 @@ shows a second RulesPanel and a second EmailPanel:
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
 
@@ -133,7 +135,66 @@ def mount(window, settings_tab) -> QWidget:
         inner.close()
 
     hooks.on_shutdown(save_pending_roster)
+    _attach_links(window, inner)
     return inner
+
+
+def _record(inner, key: str, path) -> None:
+    from datetime import datetime
+    from tempfile import gettempdir
+
+    from reporting_suite.shell import home_summary
+    try:                                    # the emailed copies live in a temp folder
+        p = Path(path).resolve()
+        if Path(gettempdir()).resolve() in p.parents:
+            return
+    except OSError:
+        return
+    home_summary.update("wtr", **{key: str(p),
+                                  "when": datetime.now().isoformat(timespec="seconds")})
+    inner.report_links.refresh()
+
+
+def _attach_links(window, inner) -> None:
+    """"Open last Excel" / "Open last PDF" at the tab's top right. Saves are observed by
+    wrapping the window's _write (Excel) and wtr.report.pdf_writer.write_pdf (PDF);
+    both only record on success, and never the temp copies Email makes. No wtr code
+    changes."""
+    from wtr.report import pdf_writer
+
+    from reporting_suite.shell.report_links import LABELS, ReportLinks, last_reports
+    links = ReportLinks(LABELS["wtr"], provider=lambda: last_reports("wtr"))
+    inner.report_links = links
+
+    write = inner._write
+
+    def write_and_record(target):
+        written = write(target)
+        _record(inner, "last_xlsx", written)
+        return written
+    inner._write = write_and_record
+
+    original = pdf_writer.write_pdf
+    if getattr(original, "_suite_wrapped", False):
+        original = original._suite_original
+    def pdf_and_record(report, target, *args, **kwargs):
+        written = original(report, target, *args, **kwargs)
+        current = _CURRENT[0]
+        if current is not None:
+            try:
+                _record(current, "last_pdf", written)
+            except RuntimeError:            # the window was already deleted
+                pass
+        return written
+    pdf_and_record._suite_wrapped = True
+    pdf_and_record._suite_original = original
+    pdf_writer.write_pdf = pdf_and_record
+    _CURRENT[0] = inner
+    if hasattr(window, "attach_report_links"):
+        window.attach_report_links(TAB, links)
+
+
+_CURRENT: list = [None]
 
 
 def last_run() -> tuple[str, str | None]:

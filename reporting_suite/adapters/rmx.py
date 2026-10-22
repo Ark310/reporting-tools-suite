@@ -44,7 +44,50 @@ def mount(window, settings_tab) -> QWidget:
     view = _settings_widget(model)
     settings_tab.add_app_section(TAB, view)
     inner.settings_view = view
+    _attach_links(window, inner)
     return inner
+
+
+def _record_pdf(path) -> None:
+    from datetime import datetime
+
+    from reporting_suite.shell import home_summary
+    home_summary.update("rmx", last_pdf=str(path),
+                        when=datetime.now().isoformat(timespec="seconds"))
+
+
+def _attach_links(window, inner) -> None:
+    """"Open last PDF" at the tab's top right. The path is recorded by wrapping
+    rmx.gui.pdf_export.export_pdf (looked up at call time by Save as PDF), so no
+    rmx code changes; only a save that succeeds is recorded."""
+    from rmx.gui import pdf_export
+
+    from reporting_suite.shell.report_links import LABELS, ReportLinks, last_reports
+    links = ReportLinks(LABELS["rmx"], provider=lambda: last_reports("rmx"))
+    inner.report_links = links
+    original = pdf_export.export_pdf
+    if not getattr(original, "_suite_wrapped", False):
+        def export_and_record(path, *args, **kwargs):
+            pages = original(path, *args, **kwargs)
+            _record_pdf(path)
+            _refresh_current()
+            return pages
+        export_and_record._suite_wrapped = True
+        pdf_export.export_pdf = export_and_record
+    _CURRENT[0] = links
+    if hasattr(window, "attach_report_links"):
+        window.attach_report_links(TAB, links)
+
+
+_CURRENT: list = [None]
+
+
+def _refresh_current() -> None:
+    try:
+        if _CURRENT[0] is not None:
+            _CURRENT[0].refresh()
+    except RuntimeError:                    # the widget was already deleted
+        pass
 
 
 def last_run() -> tuple[str, str | None]:
