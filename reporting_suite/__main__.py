@@ -48,14 +48,29 @@ def ensure_apps_on_path() -> None:
 class _SessionBridge(QObject):
     """broker.on_change fires on worker threads; this hops it to the GUI thread."""
     changed = Signal(str, bool)
+    progressed = Signal(str, str, str)
 
     def __init__(self, window):
         super().__init__(window)
         self._w = window
         self.changed.connect(self._apply)
+        self.progressed.connect(self._apply_progress)
 
     def notify(self, portal: str, signed_in: bool) -> None:   # any thread
         self.changed.emit(portal, bool(signed_in))
+
+    def progress(self, portal: str, state: str, detail: str = "") -> None:   # any thread
+        self.progressed.emit(portal, state, detail or "")
+
+    @Slot(str, str, str)
+    def _apply_progress(self, portal: str, state: str, detail: str) -> None:   # GUI thread
+        try:
+            self._w.home.signin_status(portal).set_state(state, detail)
+        except KeyError:
+            pass
+        sec = self._w.settings.sections.get(portal)
+        if sec is not None:
+            sec.signin_status.set_state(state, detail)
 
     @Slot(str, bool)
     def _apply(self, portal: str, signed_in: bool) -> None:   # GUI thread
@@ -210,7 +225,9 @@ def build_window(show_splash: bool = True):
     cfg = store.load()                      # once: a corrupt file is set aside on first read
     load_error = cfg.get("_load_error", "")
     w = SuiteWindow()
-    provider = GuiCodeProvider(w)
+    bridge_ref: dict = {}
+    provider = GuiCodeProvider(
+        w, progress=lambda s: bridge_ref["b"].progress("support", s, "") if "b" in bridge_ref else None)
     broker = SessionBroker({"support": portals.support_sign_in(provider)})
     def urls() -> dict:
         cfg_now = store.load()
@@ -221,7 +238,10 @@ def build_window(show_splash: bool = True):
     w.settings_placeholder = None
     w.settings, w.broker, w.code_provider = settings, broker, provider
     w.session_bridge = _SessionBridge(w)
+    bridge_ref["b"] = w.session_bridge
     broker.on_change.append(w.session_bridge.notify)
+    from reporting_suite.auth import progress as signin_progress
+    signin_progress.on_progress.append(w.session_bridge.progress)   # broker and Reports sign-ins
     w.home.sign_in_requested.connect(lambda portal: _request_sign_in(w, portal))
     mount_apps(w)
     wire_shell(w)

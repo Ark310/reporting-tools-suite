@@ -3,6 +3,8 @@ from __future__ import annotations
 import threading
 from typing import Callable
 
+from reporting_suite.auth import progress
+
 class SignInCancelled(Exception):
     """The operator cancelled (or never answered) the sign-in prompt."""
 
@@ -15,6 +17,14 @@ class SessionBroker:
         self._done: dict[str, int] = {}
         self._failure: dict[str, tuple[int, BaseException]] = {}
         self.on_change: list[Callable[[str, bool], None]] = []
+        self.on_progress: list[Callable[[str, str, str], None]] = []
+
+    def _progress(self, portal, state, detail=""):
+        """Tell listeners (this broker's, then the shared progress list). Never under a lock."""
+        for cb in list(self.on_progress):
+            try: cb(portal, state, detail)
+            except Exception: pass
+        progress.emit(portal, state, detail)
 
     def _lock(self, portal):
         with self._guard:
@@ -33,24 +43,45 @@ class SessionBroker:
 
     def get_state(self, portal):
         ticket = self._done.get(portal, 0)  # attempts finished before we began waiting
-        with self._lock(portal):
-            if portal in self._states:
-                return self._states[portal]
-            failed = self._failure.get(portal)
-            if failed and failed[0] > ticket:
-                raise failed[1]  # an attempt we waited on failed: share it, don't re-prompt
-            try:
-                state = self._sign_in[portal]()
-            except BaseException as e:
-                n = self._done.get(portal, 0) + 1
-                self._done[portal] = n
-                self._failure[portal] = (n, e)
-                raise
-            self._done[portal] = self._done.get(portal, 0) + 1
-            self._failure.pop(portal, None)
-            self._states[portal] = state
-        self._notify(portal, True)
+        if portal in self._states:
+            return self._states[portal]
+        # Announced outside the lock. Every caller that announced also reports the
+        # outcome (waiters too), so the indicator can never be left spinning.
+        self._progress(portal, "signing_in")
+        try:
+            with self._lock(portal):
+                if portal in self._states:
+                    state = self._states[portal]
+                    cached = True
+                else:
+                    cached = False
+                    failed = self._failure.get(portal)
+                    if failed and failed[0] > ticket:
+                        raise failed[1]  # an attempt we waited on failed: share it, don't re-prompt
+                    try:
+                        state = self._sign_in[portal]()
+                    except BaseException as e:
+                        n = self._done.get(portal, 0) + 1
+                        self._done[portal] = n
+                        self._failure[portal] = (n, e)
+                        raise
+                    self._done[portal] = self._done.get(portal, 0) + 1
+                    self._failure.pop(portal, None)
+                    self._states[portal] = state
+        except BaseException as e:
+            self._report_failure(portal, e)
+            raise
+        self._progress(portal, "signed_in")
+        if not cached:
+            self._notify(portal, True)
         return state
+
+    def _report_failure(self, portal, exc):
+        if isinstance(exc, SignInCancelled):
+            self._progress(portal, "cancelled")
+        else:
+            from reporting_suite.settings.settings_tab import friendly_error
+            self._progress(portal, "failed", friendly_error(exc))
 
     def invalidate(self, portal, stale):
         with self._lock(portal):

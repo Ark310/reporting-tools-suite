@@ -16,7 +16,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from pathlib import Path
 
-from reporting_suite.auth import hooks
+from reporting_suite.auth import hooks, progress
 from reporting_suite.auth import state as auth_state
 from report_downloader.automation import PlaywrightAutomation
 
@@ -40,7 +40,14 @@ class SuiteAutomation(PlaywrightAutomation):
             yield browser, context, page
 
     def login(self, page, *, username: str, password: str) -> None:
-        super().login(page, username=username, password=password)
+        progress.emit(PORTAL, "signing_in")
+        try:
+            super().login(page, username=username, password=password)
+        except BaseException as e:      # noqa: BLE001 - reported, then re-raised
+            from reporting_suite.settings.settings_tab import friendly_error
+            progress.emit(PORTAL, "failed", friendly_error(e, password))
+            raise
+        progress.emit(PORTAL, "signed_in")
         try:
             hooks.capture(PORTAL, page.context)
         except Exception:           # noqa: BLE001 - a cache miss next run, never a failed run

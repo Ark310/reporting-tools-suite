@@ -118,16 +118,31 @@ class GuiCodeProvider(QObject):
     _abandon = Signal(object)
 
     def __init__(self, parent=None, *, auto_answer: Callable[[int, str], Optional[str]] | None = None,
-                 show: bool = True):
+                 show: bool = True, progress: Callable[[str], None] | None = None):
         super().__init__(parent)
+        self._progress = progress           # ("waiting_code" | "code_submitted")
         self._auto = auto_answer            # tests only
         self._show = show                   # tests only
         self._ids = itertools.count(1)
         self._ask.connect(self._on_ask, Qt.QueuedConnection)
         self._abandon.connect(self._on_abandon, Qt.QueuedConnection)
 
+    def _report(self, state: str) -> None:
+        if self._progress is not None:
+            try:
+                self._progress(state)
+            except Exception:               # noqa: BLE001 - progress never breaks a sign-in
+                pass
+
     def __call__(self, attempt: int, reason: str = "") -> Optional[str]:
+        answer = self._ask_code(attempt, reason)
+        if answer:
+            self._report("code_submitted")
+        return answer
+
+    def _ask_code(self, attempt: int, reason: str) -> Optional[str]:
         req = _Request(next(self._ids), attempt, reason or "")
+        self._report("waiting_code")
         if QThread.currentThread() is self.thread():
             return self._answer_now(req)
         self._ask.emit(req)

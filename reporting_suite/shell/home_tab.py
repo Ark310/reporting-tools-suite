@@ -8,6 +8,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
+from reporting_suite.shell.signin_status import SignInStatus
 from reporting_suite.shell.theme import PALETTE
 
 PORTALS = {"support": "Support portal", "reports": "Reports portal"}
@@ -102,6 +103,7 @@ class HomeTab(QWidget):
         super().__init__(parent)
         self._status: dict[str, QLabel] = {}
         self._dots: dict[str, _Dot] = {}
+        self._signin: dict[str, SignInStatus] = {}
         self._last: dict[str, QLabel] = {}
         self._open: dict[str, QPushButton] = {}
         self._paths: dict[str, str | None] = {}
@@ -158,6 +160,9 @@ class HomeTab(QWidget):
         s.setStyleSheet(f"color: {PALETTE['muted']};")
         col.addWidget(t)
         col.addWidget(s)
+        prog = SignInStatus(key)
+        col.addWidget(prog)
+        self._signin[key] = prog
         btn = QPushButton("Sign in now")
         btn.setProperty("secondary", True)
         btn.setCursor(Qt.PointingHandCursor)
@@ -203,6 +208,9 @@ class HomeTab(QWidget):
         self._last[app].setText(f"Last run: {when}")
         self._paths[app] = path
         self._open[app].setEnabled(bool(path))
+
+    def signin_status(self, portal: str) -> SignInStatus:
+        return self._signin[portal]
 
     def status_label(self, portal: str) -> QLabel:
         return self._status[portal]

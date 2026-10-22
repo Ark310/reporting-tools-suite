@@ -17,8 +17,10 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QFormLayout, QFrame, QHBoxLay
                                QLineEdit, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout,
                                QWidget)
 
+from reporting_suite.auth import progress
 from reporting_suite.settings import migrate, secrets, store
 from reporting_suite.settings.url_policy import UrlRejected, check
+from reporting_suite.shell.signin_status import SignInStatus
 from reporting_suite.shell.theme import PALETTE
 
 TITLES = {"support": "Support portal", "reports": "Reports portal"}
@@ -154,8 +156,9 @@ class PortalSection(QFrame):
             b.setCursor(Qt.PointingHandCursor)
             b.setMinimumHeight(32)
             row.addWidget(b)
-        row.addStretch(1)
         lay.addLayout(row)
+        self.signin_status = SignInStatus(portal)
+        lay.addWidget(self.signin_status)
 
         self.result = QLabel()
         self.result.setWordWrap(True)
@@ -295,15 +298,19 @@ class PortalSection(QFrame):
         def work():
             try:
                 if portal == "support":
-                    _test_support(broker)
+                    _test_support(broker)       # the broker reports its own progress
                 else:
+                    progress.emit(portal, "signing_in")
                     _test_reports(broker)
+                    progress.emit(portal, "signed_in")
                 relay.finished.emit(True, "Signed in ✓")
             except BaseException as e:      # noqa: BLE001 - every failure is reported
                 cfg = store.load()
                 pw = secrets.load_password(portal, cfg.get(f"{portal}_username", ""))
                 msg = friendly_error(e, pw)
                 del pw
+                if portal != "support":
+                    progress.emit(portal, "failed", msg)
                 relay.finished.emit(False, msg)
 
         threading.Thread(target=work, name=f"{portal}-test-sign-in", daemon=True).start()
