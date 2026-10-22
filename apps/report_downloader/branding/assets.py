@@ -25,11 +25,12 @@ ICON_NAME = "report_downloader.ico"
 
 
 def assets_dir() -> Path:
-    """The assets folder — or sys._MEIPASS/assets when frozen by PyInstaller,
+    """The assets folder — or the bundle's assets/ when frozen (PyInstaller _MEIPASS, Nuitka exe folder),
     since a packaged exe unpacks its data files into a temporary bundle
     directory rather than leaving them next to the source tree."""
-    if hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / "assets"
+    from reporting_suite.shell.paths import bundled_assets, is_frozen
+    if is_frozen():
+        return bundled_assets()
     return Path(__file__).resolve().parent.parent / "_assets"
 
 

@@ -2,24 +2,22 @@
 from __future__ import annotations
 
 import os
-import sys
-from pathlib import Path
 
 
 def _configure_playwright_path() -> None:
-    """When running as a PyInstaller bundle, point Playwright at the bundled Chromium.
+    """When running as a built exe (PyInstaller or Nuitka), point Playwright at the bundled Chromium.
 
     PyInstaller extracts bundle data to a temporary directory at runtime,
-    accessible via sys._MEIPASS. build.spec copies the developer's local
+    accessible via sys._MEIPASS (Nuitka: the exe folder). build.spec copies the developer's local
     ms-playwright folder into that bundle, but Playwright won't look there
     unless PLAYWRIGHT_BROWSERS_PATH is set explicitly.
 
     Has no effect when running from source — Playwright uses its default
     discovery (~/AppData/Local/ms-playwright on Windows).
     """
-    if getattr(sys, "frozen", False):
-        bundle_dir = Path(getattr(sys, "_MEIPASS", "."))
-        bundled = bundle_dir / "ms-playwright"
+    from reporting_suite.shell.paths import bundle_root, is_frozen
+    if is_frozen():
+        bundled = bundle_root() / "ms-playwright"
         if bundled.exists():
             os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(bundled))
 

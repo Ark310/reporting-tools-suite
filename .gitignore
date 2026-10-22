@@ -8,6 +8,8 @@ build/*
 !build/suite.spec
 !build/version_info.txt
 !build/build.bat
+!build/nuitka_build.py
+!build/nuitka_data.py
 dist/
 *.spec.bak
 # PII / runtime data — never commit

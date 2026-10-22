@@ -4,22 +4,17 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
-import sys
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QMessageBox
 
+from reporting_suite.shell.paths import bundle_root  # noqa: F401  (tests patch help.bundle_root)
+
 GUIDE_REL = "docs/user-guide/Contoso-Reporting-Suite-User-Guide.pdf"
 GUIDE_MISSING = "The user guide isn't included in this build yet."
 TITLE = "Contoso Reporting Tools Suite"
-
-
-def bundle_root() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
-    return Path(__file__).resolve().parents[2]
 
 
 def bundled(rel: str) -> Path:

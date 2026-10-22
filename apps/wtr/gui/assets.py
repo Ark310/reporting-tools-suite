@@ -5,7 +5,6 @@ logo_path() returns None when nothing is present rather than raising.
 """
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 # Ordered, deterministic candidates for the header logo -- never filesystem
@@ -23,11 +22,12 @@ LOGO_CANDIDATES: tuple[str, ...] = (
 
 def assets_dir() -> Path:
     """The assets folder, resolved relative to the package -- or to
-    sys._MEIPASS when frozen by PyInstaller, since a packaged exe unpacks
+    the bundle's assets/ when frozen (PyInstaller _MEIPASS, Nuitka exe folder), since a packaged exe unpacks
     its data files into a temporary bundle directory rather than leaving
     them next to the source tree."""
-    if hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / "assets"
+    from reporting_suite.shell.paths import bundled_assets, is_frozen
+    if is_frozen():
+        return bundled_assets()
     return Path(__file__).resolve().parent.parent / "_assets"
 
 

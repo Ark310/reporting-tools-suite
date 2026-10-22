@@ -2,5 +2,8 @@
 pytest==8.3.4
 pytest-asyncio>=0.23
 pytest-mock==3.14.0
-pyinstaller==6.11.1
+pyinstaller==6.11.1  # build/suite.spec (removed in round 2 Task 10)
+nuitka==4.3.1        # build/nuitka_build.py (native-compiled standalone build)
+ordered-set==4.1.0
+zstandard==0.25.0
 PyYAML>=6.0          # scripts/annotate.py (user-guide callouts)

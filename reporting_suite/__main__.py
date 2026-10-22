@@ -15,14 +15,16 @@ from pathlib import Path
 
 
 def configure_playwright_path() -> None:
-    """When frozen, point Playwright at the Chromium bundled under _internal/.
+    """When frozen, point Playwright at the Chromium bundled with the exe
+    (PyInstaller: _internal/ms-playwright; Nuitka: <dist>/ms-playwright).
 
     Must run before anything imports playwright. A no-op from source, where
     Playwright uses its default %LOCALAPPDATA%/ms-playwright; an explicit
     PLAYWRIGHT_BROWSERS_PATH set by the user is left alone.
     """
-    if getattr(sys, "frozen", False):
-        bundled = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "ms-playwright"
+    from reporting_suite.shell.paths import bundle_root, is_frozen
+    if is_frozen():
+        bundled = bundle_root() / "ms-playwright"
         if bundled.is_dir():
             os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(bundled))
 
@@ -33,9 +35,8 @@ from PySide6.QtCore import QObject, Signal, Slot  # noqa: E402  (after the brows
 
 
 def _root() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
-    return Path(__file__).resolve().parents[1]
+    from reporting_suite.shell.paths import bundle_root
+    return bundle_root()
 
 
 def ensure_apps_on_path() -> None:

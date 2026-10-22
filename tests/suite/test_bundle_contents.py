@@ -2,6 +2,11 @@
 
 Skipped until a build exists (Task 17 produces dist/).
 
+Layout-agnostic (round 2): SUITE_DIST names the folder to check. Unset, it is
+dist/ (the PyInstaller build, dist/<App>/_internal). Pointed at a Nuitka
+standalone folder (dist/nuitka/ContosoReportingSuite.dist), the data files sit
+beside the exe and that folder is the bundle root.
+
 Rule:
 * NAMES match a file or folder at any depth (case-insensitive).
 * TOP_LEVEL_DIRS (`live`, `recon`) match only a folder sitting directly under the
@@ -12,11 +17,22 @@ Rule:
 from __future__ import annotations
 
 import fnmatch
+import os
 from pathlib import Path
 
 import pytest
 
-DIST = Path(__file__).resolve().parents[2] / "dist"
+DIST = Path(os.environ.get("SUITE_DIST") or Path(__file__).resolve().parents[2] / "dist")
+
+
+def bundle_roots(dist: Path) -> list[Path]:
+    """The folders the frozen code resolves data under (help.bundle_root()):
+    <App>/_internal for PyInstaller, the exe's own folder for Nuitka."""
+    if any(dist.glob("*.exe")):
+        return [dist / "_internal"] if (dist / "_internal").is_dir() else [dist]
+    return sorted(dist.glob("*/_internal")) + sorted(
+        d for d in dist.glob("*") if d.is_dir() and any(d.glob("*.exe"))
+        and not (d / "_internal").is_dir())
 
 NAMES = ("*.csv", "portal_users.json", "contoso_users.json", "*holidays_all*.json",
          "Sample Output", "Raw Data", "cmd.json", "*.sql", ".env", ".env.*",
@@ -31,6 +47,10 @@ def _top_level_data_dir(root: Path, p: Path) -> bool:
     if p.name.lower() not in TOP_LEVEL_DIRS or not p.is_dir():
         return False
     parent = p.parent.relative_to(root).parts
+    if any(root.glob("*.exe")) and not (root / "_internal").is_dir():
+        # A Nuitka folder: third-party packages sit directly under the root, so
+        # only a data folder directly beside the exe counts.
+        return len(parent) == 0
     return len(parent) <= 1 or parent[-1].lower() == "_internal"
 
 
@@ -68,6 +88,19 @@ def test_guard_catches_forbidden_names(tmp_path):
         assert rel in hits, rel
 
 
+def test_guard_on_a_nuitka_folder_flags_only_data_beside_the_exe(tmp_path):
+    _make(tmp_path, "App.exe", "somepkg/live/__init__.py", "live/cmd.json", "x/out.csv")
+    assert offending(tmp_path) == ["live", "live/cmd.json", "x/out.csv"]
+
+
+def test_bundle_roots_for_both_layouts(tmp_path):
+    _make(tmp_path, "pyi/App/App.exe", "pyi/App/_internal/a.txt", "nk/App.dist/App.exe")
+    assert bundle_roots(tmp_path / "pyi") == [tmp_path / "pyi/App/_internal"]
+    assert bundle_roots(tmp_path / "pyi/App") == [tmp_path / "pyi/App/_internal"]
+    assert bundle_roots(tmp_path / "nk/App.dist") == [tmp_path / "nk/App.dist"]
+    assert bundle_roots(tmp_path / "nk") == [tmp_path / "nk/App.dist"]
+
+
 def test_guard_ignores_nested_third_party_live_and_recon(tmp_path):
     _make(tmp_path, "_internal/somepkg/live/__init__.py", "_internal/otherpkg/recon/x.py",
           "_internal/somepkg/environment.py", "App/_internal/pkg/sub/live/m.py")
@@ -80,7 +113,8 @@ def test_built_bundle_has_no_project_data():
 
 
 # Files the frozen code opens, at the path it resolves them to (relative to
-# _MEIPASS, i.e. dist/<App>/_internal): help.GUIDE_REL, about.SECURITY_REL,
+# bundle_root(): dist/<App>/_internal for PyInstaller, the exe folder for
+# Nuitka): help.GUIDE_REL, about.SECURITY_REL,
 # app_icon.ICON_PATH, the splash manifest and every theme glyph.
 _SRC_THEME = Path(__file__).resolve().parents[2] / "reporting_suite" / "assets" / "theme"
 REQUIRED = ("docs/user-guide/Contoso-Reporting-Suite-User-Guide.pdf",
@@ -95,8 +129,8 @@ def test_built_bundle_has_required_files():
     from reporting_suite.shell import about, help as help_mod
     assert help_mod.GUIDE_REL in REQUIRED and about.SECURITY_REL in REQUIRED
     assert any(r.startswith("reporting_suite/assets/theme/") for r in REQUIRED)
-    roots = sorted(DIST.glob("*/_internal"))
-    assert roots, "no <App>/_internal folder under dist/"
-    for meipass in roots:
-        missing = [r for r in REQUIRED if not (meipass / r).is_file()]
-        assert missing == [], f"{meipass}: {missing}"
+    roots = bundle_roots(DIST)
+    assert roots, f"no bundle folder (<App>/_internal or an exe folder) under {DIST}"
+    for root in roots:
+        missing = [r for r in REQUIRED if not (root / r).is_file()]
+        assert missing == [], f"{root}: {missing}"
