@@ -104,7 +104,36 @@ def mount(window, settings_tab) -> QWidget:
     tabs.settings_view = view.page
     hooks.on_shutdown(_disconnect_reports)
     _attach_links(window, panel)
+    _observe_summary(panel)
     return tabs
+
+
+def _observe_summary(panel) -> None:
+    """Home's key numbers: how many client reports the last run finished and how
+    many failed, from the SummaryEvent the worker posts at the end of a run (the
+    same event that tells the panel the run is done). Observed by wrapping put() on
+    the panel's event queue, so it is recorded on the worker thread. No
+    report_downloader code changes."""
+    from report_downloader.events import SummaryEvent
+    q = panel.events
+    put = q.put
+    if getattr(put, "_suite_wrapped", False):
+        return
+
+    def put_and_record(item, *args, **kwargs):
+        put(item, *args, **kwargs)
+        if isinstance(item, SummaryEvent):
+            try:
+                from datetime import datetime
+
+                from reporting_suite.shell import home_summary
+                home_summary.update("downloader", done=len(item.successes),
+                                    failed=len(item.failures),
+                                    when=datetime.now().isoformat(timespec="seconds"))
+            except Exception:               # noqa: BLE001
+                pass
+    put_and_record._suite_wrapped = True
+    q.put = put_and_record
 
 
 def _attach_links(window, panel) -> None:

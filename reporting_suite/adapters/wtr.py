@@ -136,7 +136,42 @@ def mount(window, settings_tab) -> QWidget:
 
     hooks.on_shutdown(save_pending_roster)
     _attach_links(window, inner)
+    _observe_runs(inner)
     return inner
+
+
+def _shown_hours(text: str) -> float:
+    """The figure a preview box shows ("1,234.50" or "1,234.50  (81.0%)")."""
+    return float(text.split()[0].replace(",", ""))
+
+
+def _observe_runs(inner) -> None:
+    """Home's key numbers: the Total hours and Billable figures the preview's summary
+    boxes show for a finished run, with the week (and the department, if the preview
+    is filtered to one). Observed by wrapping the window's _cache_run, which
+    _on_finished calls after the preview is filled; a restored cached report is not
+    a run and is not recorded. The values are read back from the boxes, so Home shows
+    exactly what the tab showed. No wtr code changes."""
+    cache = inner._cache_run
+
+    def cache_and_record(result):
+        cache(result)
+        try:
+            from datetime import datetime
+
+            from wtr.core.calendar import week_label
+
+            from reporting_suite.shell import home_summary
+            preview = inner.preview
+            values = {"total_hours": _shown_hours(preview.total_box.value_text()),
+                      "billable_hours": _shown_hours(preview.billable_box.value_text()),
+                      "week": week_label(result.report.window),
+                      "scope": getattr(inner.state, "view_department", None) or "",
+                      "when": datetime.now().isoformat(timespec="seconds")}
+        except Exception:                   # noqa: BLE001 - never break a finished run
+            return
+        inner._summary_write = home_summary.update_async("wtr", **values)
+    inner._cache_run = cache_and_record
 
 
 def _record(inner, key: str, path) -> None:

@@ -35,17 +35,51 @@ def mount(window, settings_tab) -> QWidget:
 
     # rmx saves the window it last showed itself; tell the Settings view.
     remember = inner._remember_period
+    shown_period: list = [None]
 
     def remember_and_notify(period) -> None:
         remember(period)
+        shown_period[0] = period
         model.changed.emit()
     inner._remember_period = remember_and_notify
+    _observe_matrix(inner, shown_period)
 
     view = _settings_widget(model)
     settings_tab.add_app_section(TAB, view)
     inner.settings_view = view
     _attach_links(window, inner)
     return inner
+
+
+def _observe_matrix(inner, shown_period: list) -> None:
+    """Home's key numbers: the "All departments" row's Utilisation in the matrix just
+    shown, as rmx formats it, with the period's label. Observed by wrapping the
+    matrix view's show_matrix (the period comes from _remember_period, which _refresh
+    calls just before it). An empty month (no people) is not recorded. The write is
+    off the GUI thread. No rmx code changes."""
+    view = inner.matrix_view
+    show = view.show_matrix
+
+    def show_and_record(matrix, rows_by_user) -> None:
+        show(matrix, rows_by_user)
+        try:
+            from datetime import datetime
+
+            from rmx.gui.labels import format_percent_short
+
+            from reporting_suite.shell import home_summary
+            company, period = matrix.company, shown_period[0]
+            if not company.headcount or period is None:
+                return
+            value = company.utilisation
+            values = {"utilisation_pct": value,
+                      "utilisation_label": format_percent_short(value, "utilisation"),
+                      "period": period.label,
+                      "when": datetime.now().isoformat(timespec="seconds")}
+        except Exception:                   # noqa: BLE001 - never break a refresh
+            return
+        inner._summary_write = home_summary.update_async("rmx", **values)
+    view.show_matrix = show_and_record
 
 
 def _record_pdf(path) -> None:

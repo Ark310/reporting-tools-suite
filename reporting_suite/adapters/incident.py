@@ -11,6 +11,8 @@ in either page shows in the other at once.
 """
 from __future__ import annotations
 
+import threading
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QTabWidget, QWidget
 
@@ -77,6 +79,7 @@ def mount(window, settings_tab) -> QWidget:
     hooks.on_close_request(lambda: RUN_IN_PROGRESS if inner._thread is not None else None)
 
     _guard_open(inner)
+    _observe_build()
     window.set_app_widget(TAB, tabs)
     view = _settings_widget(model)
     settings_tab.add_app_section(TAB, view)
@@ -122,6 +125,55 @@ def _guard_open(inner) -> None:
     inner._stale_tooltip_filter = flt = _ClearStale(inner)
     for b in (inner.open_html_btn, inner.open_xlsx_btn, inner.open_dir_btn):
         b.installEventFilter(flt)
+
+
+_KPIS = threading.local()
+
+
+def _observe_build() -> None:
+    """Home's key numbers: the total and open counts the build just put in the
+    workbook and dashboard (context["kpis"]). Observed, not recomputed, by wrapping
+    report_build.build_context (to see the context) and the worker's build_report
+    (to record only a build that finished). Both run on the worker thread, so the
+    write never touches the GUI thread. No incident_scraper code changes."""
+    from incident_scraper import report_build
+    from incident_scraper.gui import worker
+
+    context = report_build.build_context
+    if not getattr(context, "_suite_wrapped", False):
+        def context_and_keep(*args, **kwargs):
+            ctx = context(*args, **kwargs)
+            try:
+                _KPIS.value = dict(ctx["kpis"])
+            except Exception:               # noqa: BLE001 - observing must never break a build
+                _KPIS.value = None
+            return ctx
+        context_and_keep._suite_wrapped = True
+        context_and_keep._suite_original = context
+        report_build.build_context = context_and_keep
+
+    build = worker.build_report
+    if not getattr(build, "_suite_wrapped", False):
+        def build_and_record(*args, **kwargs):
+            _KPIS.value = None
+            result = build(*args, **kwargs)
+            _record_build(result, getattr(_KPIS, "value", None))
+            return result
+        build_and_record._suite_wrapped = True
+        build_and_record._suite_original = build
+        worker.build_report = build_and_record
+
+
+def _record_build(result, kpis) -> None:
+    try:
+        from reporting_suite.shell import home_summary
+        values = {"total": int(result["total"]), "when": result["generated_at"],
+                  "scope": result.get("scope_label") or ""}
+        if kpis and kpis.get("open_count") is not None:
+            values["open"] = int(kpis["open_count"])
+        home_summary.update("incident", **values)
+    except Exception:                       # noqa: BLE001
+        pass
 
 
 def last_run() -> tuple[str, str | None]:

@@ -20,11 +20,13 @@ def _collect_on_main_thread():
 
 @pytest.fixture(autouse=True)
 def _restore_adapter_wrappers():
-    """Adapters wrap export_pdf / write_pdf at mount; unwrap them after each test so
+    """Adapters wrap export_pdf / write_pdf / build_context / build_report at mount; unwrap them after each test so
     wrappers never stack or leak. Modules first imported during the test are covered
     too: whatever wrapper is found is replaced by its recorded original."""
     import sys
-    targets = [("rmx.gui.pdf_export", "export_pdf"), ("wtr.report.pdf_writer", "write_pdf")]
+    targets = [("rmx.gui.pdf_export", "export_pdf"), ("wtr.report.pdf_writer", "write_pdf"),
+               ("incident_scraper.report_build", "build_context"),
+               ("incident_scraper.gui.worker", "build_report")]
     before = {}
     for mod, name in targets:
         m = sys.modules.get(mod)

@@ -99,9 +99,11 @@ _APP_MODULES = (("Incident Reports", "incident"), ("Resource Matrix", "rmx"),
 
 
 class _HomeRefresher(QObject):
-    """Runs the adapters' last_run() on a worker thread; results reach the Home tab
-    through a queued signal, so a slow or UNC path never stalls the UI."""
+    """Runs the adapters' last_run() on a worker thread, then reads home_summary.json,
+    the saved sign-ins and the view-last-report targets there too; results reach the
+    Home tab through queued signals, so a slow or UNC path never stalls the UI."""
     result = Signal(str, str, object)
+    summary = Signal(object)
 
     def __init__(self, window):
         super().__init__(window)
@@ -109,6 +111,7 @@ class _HomeRefresher(QObject):
         self._busy = False
         self._again = False
         self.result.connect(self._apply)
+        self.summary.connect(self._apply_summary)
 
     def start(self) -> None:
         if self._busy:
@@ -127,6 +130,7 @@ class _HomeRefresher(QObject):
                 except Exception:           # noqa: BLE001
                     when, path = "never", None
                 self.result.emit(app, when, path)
+            self.summary.emit(_read_home_facts())
         finally:
             self._busy = False
         if self._again:
@@ -136,6 +140,27 @@ class _HomeRefresher(QObject):
     @Slot(str, str, object)
     def _apply(self, app: str, when: str, path) -> None:
         self._w.home.set_last_run(app, when, path)
+
+    @Slot(object)
+    def _apply_summary(self, facts) -> None:
+        self._w.home.apply_summary(*facts)
+
+
+def _read_home_facts() -> tuple[dict, dict, dict]:
+    """(home_summary, {portal: sign-in saved}, {app key: report targets}); worker
+    thread only, never raises."""
+    from reporting_suite.shell import home_summary
+    from reporting_suite.shell.report_links import last_reports
+    summary = home_summary.read()
+    creds = {}
+    for portal in ("support", "reports"):
+        try:
+            from reporting_suite.settings.settings_tab import has_credentials
+            creds[portal] = bool(has_credentials(portal))
+        except Exception:                   # noqa: BLE001
+            creds[portal] = False
+    targets = {key: last_reports(key) for _app, key in _APP_MODULES}
+    return summary, creds, targets
 
 
 def refresh_home(window) -> None:
@@ -162,7 +187,20 @@ def wire_shell(window) -> None:
             refresh_home(window)
     window.tabs.currentChanged.connect(on_tab)
     window.home.open_output_requested.connect(open_output)
-    window.help_button.clicked.connect(lambda: help_mod.open_guide(window))
+
+    def open_app(name: str) -> None:
+        for i in range(window.tabs.count()):
+            if window.tabs.tabText(i) == name:
+                window.tabs.setCurrentIndex(i)
+                return
+
+    def open_guide() -> None:
+        if help_mod.open_guide(window):
+            window.home.mark_guide_opened()
+    window.home.open_app_requested.connect(open_app)
+    window.home.settings_requested.connect(window.show_settings)
+    window.home.guide_requested.connect(open_guide)
+    window.help_button.clicked.connect(open_guide)
     window.about_button.clicked.connect(lambda: AboutDialog(window).exec())
     refresh_home(window)
 

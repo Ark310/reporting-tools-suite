@@ -61,4 +61,10 @@ def open_bundled(rel: str, missing_message: str, parent=None, copy: bool = True)
 
 
 def open_guide(parent=None) -> bool:
-    return open_bundled(GUIDE_REL, GUIDE_MISSING, parent)
+    """Open the user guide; once it opens, Home's checklist ticks "Opened the user
+    guide" (home_summary "_checklist", written off the GUI thread)."""
+    opened = open_bundled(GUIDE_REL, GUIDE_MISSING, parent)
+    if opened:
+        from reporting_suite.shell import home_summary
+        home_summary.update_async("_checklist", guide_opened=True)
+    return opened
