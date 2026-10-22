@@ -103,6 +103,10 @@ class _ShowWatcher(QObject):
         return False
 
 
+NOT_SAVED = ("Not saved: the Report Downloader settings file could not be read, "
+             "so it was left as it is.")
+UNSAVED_SETTINGS = "Unsaved changes — press Save"
+UNSAVED_TAB = "Saved when a run starts"
 FOLDER_KEYS = ("output_folder_effort_pdf", "output_folder_effort_excel",
                "output_folder_momentum", "output_folder_billing")
 
@@ -181,6 +185,13 @@ class FoldersPage(QScrollArea):
             self.save_button = QPushButton("Save")
             self.save_button.clicked.connect(self.save)
             grid.addWidget(self.save_button, 7, 2)
+        # Shown while the fields differ from the saved file.
+        self._unsaved_text = UNSAVED_SETTINGS if save_button else UNSAVED_TAB
+        self.unsaved_label = QLabel("")
+        self.unsaved_label.setStyleSheet(f"color: {palette.MUTED};")
+        grid.addWidget(self.unsaved_label, 7, 1)
+        for edit in self._edits():
+            edit.textChanged.connect(self._update_unsaved)
         lay.addWidget(self.save_locations_group)
         lay.addWidget(_muted("Save folders and the client list are kept on this PC, as before."))
         lay.addStretch(1)
@@ -204,6 +215,13 @@ class FoldersPage(QScrollArea):
     def mark_loaded(self) -> None:
         """Record the fields as matching the saved file."""
         self._loaded = self.values()
+        self._update_unsaved()
+
+    def has_unsaved(self) -> bool:
+        return self.values() != self._loaded
+
+    def _update_unsaved(self, *_a) -> None:
+        self.unsaved_label.setText(self._unsaved_text if self.has_unsaved() else "")
 
     def reload(self, cfg: dict) -> None:
         """Show the saved folders again. A field whose saved value has not
@@ -213,21 +231,22 @@ class FoldersPage(QScrollArea):
             if new != self._loaded.get(key):
                 edit.setText(new)
         self._loaded = {k: cfg.get(k, "") or "" for k in FOLDER_KEYS}
+        self._update_unsaved()
 
     def save(self) -> bool:
         if self.persist is None:
             return False
         vals = self.values()
-        self._loaded = vals
         try:
             ok = self.persist(vals)
         except OSError as exc:
             self._set_folder_status("error", f"Could not save the folder settings: {exc}")
             return False
         if ok is False:
-            self._set_folder_status("error", "Not saved: the Report Downloader settings file "
-                                             "could not be read, so it was left as it is.")
+            self._set_folder_status("error", NOT_SAVED)
             return False
+        self._loaded = vals                     # only once it is really on disk
+        self._update_unsaved()
         self._set_folder_status("ok", "✓ Saved")
         self.saved.emit()
         return True
@@ -504,8 +523,10 @@ class DownloaderPanel(QWidget):
         encrypted password and remember are re-read and written back as they
         were, so the file still reads the way the old app left it."""
         if self.persist_folders is not None:    # the suite: same rules, via the model
-            self.folders_page.mark_loaded()
-            self.persist_folders(self.folders_page.values())
+            if self.persist_folders(self.folders_page.values()) is False:
+                self._set_folder_status("error", NOT_SAVED)     # read_failed: left as it is
+            else:
+                self.folders_page.mark_loaded()
             return
         try:
             cfg = cfg_mod.load()

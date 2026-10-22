@@ -1,28 +1,27 @@
 """Resource Matrix's section in the Settings tab: its real settings, read-only.
 
-rmx has no settings form. Its GUI lets the operator choose only the period and
-the capacity basis, on the Matrix tab, and it remembers the last window viewed
-itself. The other persisted values (data folder, attribution, default basis,
-hours per day, auto-refresh) cannot be changed from the app. So this view shows
-the values rmx is actually using, read-only, and adds no new settings. It
-re-reads them when shown and whenever the shared model says they changed.
+rmx has no settings form. The period and capacity basis are chosen on its
+Matrix tab, and it stores the last period viewed itself. The other persisted
+values cannot be changed from the app. This view shows, read-only, the saved
+values rmx actually reads: the data folder, attribution, auto-refresh and the
+stored last period. It leaves out `basis` and `hours_per_day`, which rmx stores
+but never reads: capacity uses the constant rmx.core.capacity.HOURS_PER_DAY,
+and the basis comes from the Full-month toggle. No new settings are added. The
+view re-reads the values when shown and whenever the shared model says they
+changed.
 """
 from __future__ import annotations
 
 from PySide6.QtWidgets import QFormLayout, QLineEdit, QVBoxLayout, QWidget
 
-NOTE = ("Resource Matrix has no settings to edit. The period and capacity basis are "
-        "chosen on its Matrix tab, and it remembers the window you last viewed. "
-        "These are the values it is using now.")
+NOTE = "Resource Matrix has no editable settings. These are the values saved on this PC."
 
 # (key, label)
 ROWS = (
     ("data_folder", "Data folder (portal exports)"),
     ("attribution", "Allocation attribution"),
-    ("basis", "Default capacity basis"),
-    ("hours_per_day", "Hours per day"),
     ("auto_refresh", "Refresh when the tab opens"),
-    ("last_window", "Window last viewed"),
+    ("last_window", "Last period viewed (stored)"),
 )
 _BASIS = {"to_date": "To date", "full_month": "Whole month"}
 
@@ -32,11 +31,6 @@ def shown_values(raw: dict) -> dict:
     from rmx.store.settings import Settings
     known = {k: v for k, v in raw.items() if k in Settings.__dataclass_fields__}
     cfg = Settings(**known)
-    hours = cfg.hours_per_day
-    try:
-        hours_text = f"{float(hours):g}"
-    except (TypeError, ValueError):
-        hours_text = str(hours)
     if cfg.last_start and cfg.last_end:
         window = f"{cfg.last_start} to {cfg.last_end}"
         if cfg.last_basis in _BASIS:
@@ -47,8 +41,6 @@ def shown_values(raw: dict) -> dict:
     return {
         "data_folder": folder if cfg.data_folder else f"{folder}  (default)",
         "attribution": cfg.attribution_mode.title,
-        "basis": _BASIS[cfg.basis_mode.value],
-        "hours_per_day": hours_text,
         "auto_refresh": "On" if cfg.auto_refresh else "Off",
         "last_window": window,
     }

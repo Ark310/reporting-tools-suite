@@ -6,8 +6,10 @@ shows a second RulesPanel and a second EmailPanel:
 
 * Rules: both panels are bound to the window's one AppState, which is where WTR
   keeps the live rules, so an edit in either shows in the other at once. The
-  Settings view's "Save rules" writes the four rules through the shared settings
-  model. On the tab they are still saved by "Save roster & selection", as before.
+  Settings view's "Save rules" writes the five rule keys AppState.save writes
+  (the four tunables plus holiday_locations, unchanged) through the shared
+  settings model. On the tab they are still saved by "Save roster & selection",
+  as before. A rule edit in either panel shows "Unsaved — press Save rules".
 * Email: both panels save on every edit, as the tab always did, through the
   shared model. It writes only the three email keys, merged over the file as it
   is now. The tab used to write back its whole start-up copy of the config, which
@@ -19,6 +21,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
 
 TAB = "Weekly Time Ledger"
+RULES_UNSAVED = "Unsaved — press Save rules"
+RULES_SAVED = "Rules saved."
+TEST_HINT_SETTINGS = "One address per line. Test sends are made from the tab's Email page."
 
 
 def _settings_widget(inner, model) -> QWidget:
@@ -43,8 +48,17 @@ def _settings_widget(inner, model) -> QWidget:
         except OSError as exc:
             status.setText(f"Could not save the rules: {exc}")
             return
-        status.setText("Rules saved.")
+        status.setText(RULES_SAVED)
     save_rules.clicked.connect(on_save_rules)
+    # The rules live in memory until saved; say so after an edit in either panel.
+    for panel in (rules, inner.rules_panel):
+        panel.rules_changed.connect(lambda: status.setText(RULES_UNSAVED))
+
+    def after_tab_save() -> None:
+        # The tab's "Save roster & selection" writes the rules too (AppState.save).
+        if inner.roster_status.text().startswith("saved") and status.text() == RULES_UNSAVED:
+            status.setText(RULES_SAVED)
+    inner.save_roster_button.clicked.connect(after_tab_save)
 
     rules_page = QWidget()
     rl = QVBoxLayout(rules_page)
@@ -62,6 +76,10 @@ def _settings_widget(inner, model) -> QWidget:
     email.set_config(model.load())
     # A test send needs a report from a run, which lives on the tab.
     email.send_button.hide()
+    from wtr.gui.email_panel import TEST_HINT
+    for label in email.findChildren(QLabel):
+        if label.text() == TEST_HINT:       # "Used only by the button below" (hidden here)
+            label.setText(TEST_HINT_SETTINGS)
     email.settings_changed.connect(lambda: _save_email(inner, model, email))
     email_page = QWidget()
     el = QVBoxLayout(email_page)
@@ -75,7 +93,7 @@ def _settings_widget(inner, model) -> QWidget:
     tabs.addTab(rules_page, "Rules")
     tabs.addTab(email_page, "Email")
     inner.settings_rules, inner.settings_email = rules, email
-    inner.settings_rules_save = save_rules
+    inner.settings_rules_save, inner.settings_rules_status = save_rules, status
     return tabs
 
 

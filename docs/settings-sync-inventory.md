@@ -28,7 +28,7 @@ locations, keys, defaults and ranges are unchanged.
 - **Rules widget:** `wtr.gui.rules_panel.RulesPanel`, on the tab's "Rules" page.
   - **Fields:** `regular_days_baseline` (0.01 to 7), `standard_hours` (0.5 to 24), `half_day_weight` (0 to 1) and `red_threshold` (0 to 24).
   - **How it works in the app:** the rules live in the window's `AppState`. They are written to the file by "Save roster & selection", and again on close when the roster has unsaved changes.
-  - **In Settings:** the same `RulesPanel` class, bound to the same `AppState`, so an edit in either view shows in the other at once. The Settings view also has a "Save rules" button. It writes only the rule keys, through the model.
+  - **In Settings:** the same `RulesPanel` class, bound to the same `AppState`, so an edit in either view shows in the other at once. The Settings view also has a "Save rules" button. It writes, through the model, the same five keys `AppState.save` writes: the four tunables plus `holiday_locations`, which is passed through unchanged. After a rule edit in either view, the Settings view shows "Unsaved — press Save rules".
 - **Email widget:** `wtr.gui.email_panel.EmailPanel`, on the tab's "Email" page.
   - **Fields:** `email_sender`, `email_subject` and `email_recipients` (the test recipients).
   - **When it saves:** on every edit, as before.
@@ -47,13 +47,15 @@ locations, keys, defaults and ranges are unchanged.
   - "Create folders in:" is a helper that fills those four fields. It is not stored.
 - **Not edited:** `url`, `username`, `password_encrypted` and `remember` are re-read and written back unchanged.
 - **When it saves:**
-  - In the app tab, when Start is pressed, as before.
+  - In the app tab, when Start is pressed, as before. If the file could not be read, the tab now says "Not saved" instead of skipping the write silently.
   - In the Settings view, with a Save button.
+  - While the fields differ from the file, the Settings copy shows "Unsaved changes — press Save" and the tab copy shows "Saved when a run starts".
   - When `Config.read_failed` is true, the file is never written: a locked file must not be blanked.
 
 ## Resource Matrix
 
 - **File:** `%APPDATA%/ContosoResourceMatrix/settings.json`, through `rmx.store.settings.load/save`.
 - **Persisted fields:** `data_folder`, `attribution`, `basis`, `hours_per_day`, `auto_refresh`, `last_start`, `last_end` and `last_basis`.
-- **No settings form:** rmx's GUI has no settings form or dialog, and none of the first five fields can be changed from the app. The last three are the window last viewed, which rmx remembers on its own when the period changes. They are chosen with the period controls on the Matrix tab, not set as settings.
-- **In Settings:** a read-only form, `reporting_suite/adapters/rmx_settings.py`, with a clear note. It shows the values rmx is actually using: the resolved data folder, attribution, basis, hours per day, auto-refresh and the window last viewed. It re-reads them when shown and whenever rmx remembers a new period. No new settings were added.
+- **Stored but never read:** rmx never reads `basis` or `hours_per_day`. Capacity uses the constant `rmx.core.capacity.HOURS_PER_DAY` (7.0), and the basis comes from the Full-month toggle.
+- **No settings form:** rmx's GUI has no settings form or dialog, and none of these values can be changed from the app as settings. `last_*` is the period last viewed, which rmx stores on its own when the period changes.
+- **In Settings:** a read-only form, `reporting_suite/adapters/rmx_settings.py`, with the note "Resource Matrix has no editable settings. These are the values saved on this PC." It shows only values rmx actually reads: the data folder (resolved), attribution, "Refresh when the tab opens" and "Last period viewed (stored)". It re-reads them when shown and whenever rmx stores a new period. No new settings were added.

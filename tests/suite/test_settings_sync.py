@@ -268,7 +268,7 @@ def test_downloader_read_failed_never_writes(qapp, tmp_appdata, memory_vault, mo
 
 def test_rmx_settings_section_shows_real_values_read_only(qapp, tmp_appdata, memory_vault, monkeypatch):
     from rmx.store import settings as st
-    st.save(st.Settings(hours_per_day=6.5, data_folder=str(tmp_appdata / "raw"),
+    st.save(st.Settings(data_folder=str(tmp_appdata / "raw"), auto_refresh=False,
                         last_start="2026-09-01", last_end="2026-09-30"))
     import rmx.gui.main_window as mw
     monkeypatch.setattr(mw.MainWindow, "_maybe_auto_refresh", lambda self: None)
@@ -277,9 +277,79 @@ def test_rmx_settings_section_shows_real_values_read_only(qapp, tmp_appdata, mem
     inner = ad.mount(w, settings)
     view = inner.settings_view
     assert settings.app_sections["Resource Matrix"].isAncestorOf(view)
-    assert view.value("hours_per_day") == "6.5"
+    assert view.value("auto_refresh") == "Off"
+    # Stored but never read by rmx (capacity uses a constant; the basis is the toggle).
+    assert set(view.fields) == {"data_folder", "attribution", "auto_refresh", "last_window"}
     assert view.value("data_folder") == str(tmp_appdata / "raw")
     assert "2026-09-01" in view.value("last_window")
     from rmx.core.assemble import Period
     inner._remember_period(Period(date(2026, 10, 1), date(2026, 10, 15), "Oct"))
     assert "2026-10-01" in view.value("last_window")
+
+
+# --- unsaved-change signals (review round) ------------------------------------------
+
+def test_downloader_unsaved_changes_are_signalled(qapp, tmp_appdata, memory_vault):
+    from report_downloader.qt.panel import UNSAVED_SETTINGS, UNSAVED_TAB
+    settings, tabs, p = _downloader(tmp_appdata)
+    view, tab = tabs.settings_view, tabs.panel.folders_page
+    assert view.unsaved_label.text() == "" and tab.unsaved_label.text() == ""
+    view.output_momentum_edit.setText("M:/edit")
+    assert view.unsaved_label.text() == UNSAVED_SETTINGS
+    view.save_button.click()
+    assert view.unsaved_label.text() == "" and tab.unsaved_label.text() == ""
+    tab.output_billing_edit.setText("B:/edit")
+    assert tab.unsaved_label.text() == UNSAVED_TAB
+    tabs.panel._save_config()
+    assert tab.unsaved_label.text() == ""
+
+
+def test_downloader_failed_save_keeps_unsaved_state(qapp, tmp_appdata, memory_vault, monkeypatch):
+    from report_downloader import config as cfg_mod
+    from report_downloader.qt.panel import UNSAVED_SETTINGS
+    settings, tabs, p = _downloader(tmp_appdata)
+    view = tabs.settings_view
+    view.output_momentum_edit.setText("M:/new")
+
+    def locked(*_a, **_k):
+        raise OSError("locked")
+    monkeypatch.setattr(cfg_mod, "save", locked)
+    assert view.save() is False
+    assert "locked" in view.folder_status_label.text()
+    assert view.has_unsaved() and view.unsaved_label.text() == UNSAVED_SETTINGS
+    monkeypatch.setattr(cfg_mod, "load", lambda path=None: cfg_mod.Config(read_failed=True))
+    assert view.save() is False
+    assert view.has_unsaved()
+
+
+def test_downloader_tab_save_reports_read_failed(qapp, tmp_appdata, memory_vault, monkeypatch):
+    from report_downloader import config as cfg_mod
+    settings, tabs, p = _downloader(tmp_appdata)
+    monkeypatch.setattr(cfg_mod, "load", lambda path=None: cfg_mod.Config(read_failed=True))
+    tabs.panel.output_billing_edit.setText("B:/x")
+    tabs.panel._save_config()
+    assert tabs.panel.folder_status_label.text().startswith("Not saved")
+    assert tabs.panel.folders_page.has_unsaved()
+
+
+def test_wtr_rules_unsaved_status(qapp, tmp_appdata, memory_vault, home):
+    from reporting_suite.adapters.wtr import RULES_SAVED, RULES_UNSAVED
+    settings, inner, p = _wtr(home)
+    status = inner.settings_rules_status
+    inner.rules_panel.spins["standard_hours"].setValue(8.0)      # edit on the tab
+    assert status.text() == RULES_UNSAVED
+    inner.settings_rules_save.click()
+    assert status.text() == RULES_SAVED
+    inner.settings_rules.spins["red_threshold"].setValue(5.0)    # edit in Settings
+    assert status.text() == RULES_UNSAVED
+    inner.save_roster_button.click()                             # the tab's save writes rules too
+    assert status.text() == RULES_SAVED
+
+
+def test_wtr_settings_email_hint_does_not_point_at_hidden_button(qapp, tmp_appdata, memory_vault, home):
+    from PySide6.QtWidgets import QLabel
+    from wtr.gui.email_panel import TEST_HINT
+    settings, inner, p = _wtr(home)
+    texts = [lab.text() for lab in inner.settings_email.findChildren(QLabel)]
+    assert TEST_HINT not in texts
+    assert TEST_HINT in [lab.text() for lab in inner.email_panel.findChildren(QLabel)]
