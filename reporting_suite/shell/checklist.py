@@ -1,7 +1,9 @@
 """Home's getting-started checklist.
 
 The flags come from facts the suite already has: a saved sign-in (settings_tab.
-has_credentials), a recorded run (any "when" in home_summary.json) and the user guide
+has_credentials), a run (any "when" in home_summary.json, or an adapter's last_run()
+that is not "never", so a run made before the suite recorded summaries still counts,
+and "Ran X" never contradicts the card's "Last run") and the user guide
 having been opened (set by help.open_guide). Nothing here reads files; the Home
 refresher works the flags out off the GUI thread and hands them to set_flags().
 """
@@ -28,13 +30,15 @@ TITLE = "Getting started"
 ALL_DONE = "All set. You can hide this checklist."
 
 
-def flags_from(summary: dict, creds: dict) -> dict[str, bool]:
-    """The checklist state from home_summary.read() and {portal: has_credentials}."""
+def flags_from(summary: dict, creds: dict, ran: dict | None = None) -> dict[str, bool]:
+    """The checklist state from home_summary.read(), {portal: has_credentials} and
+    {app key: last_run() is not "never"}."""
     summary = summary if isinstance(summary, dict) else {}
+    ran = ran or {}
     out = {"support": bool(creds.get("support")), "reports": bool(creds.get("reports"))}
     for key in ("incident", "rmx", "wtr", "downloader"):
         section = summary.get(key)
-        out[key] = isinstance(section, dict) and bool(section.get("when"))
+        out[key] = bool(ran.get(key)) or (isinstance(section, dict) and bool(section.get("when")))
     marks = summary.get("_checklist")
     out["guide"] = isinstance(marks, dict) and bool(marks.get("guide_opened"))
     return out

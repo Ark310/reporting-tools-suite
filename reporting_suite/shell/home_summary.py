@@ -41,11 +41,39 @@ def update(app: str, **values) -> None:
 
 
 def update_async(app: str, **values) -> threading.Thread:
-    """update() on a daemon thread; returns the thread (tests join it)."""
-    t = threading.Thread(target=update, args=(app,), kwargs=values,
+    """update() on a daemon thread; returns the thread (tests join it).
+
+    Writes are ordered by when update_async was CALLED, not by when their thread gets
+    the lock: each (app, key) remembers the newest call that wrote it, and an older
+    call that lands later skips that key (its other keys still land)."""
+    seq = _reserve()
+    t = threading.Thread(target=_write_ordered, args=(app, seq, values),
                          name="home-summary-write", daemon=True)
     t.start()
     return t
+
+
+_seq_lock = threading.Lock()
+_seq = [0]
+_newest: dict[tuple[str, str], int] = {}
+
+
+def _reserve() -> int:
+    with _seq_lock:
+        _seq[0] += 1
+        return _seq[0]
+
+
+def _write_ordered(app: str, seq: int, values: dict) -> None:
+    try:
+        with _lock:
+            fresh = {k: v for k, v in values.items() if _newest.get((app, k), 0) < seq}
+            for k in fresh:
+                _newest[(app, k)] = seq
+            if fresh:
+                _merge_and_write(app, fresh)
+    except Exception:                       # noqa: BLE001
+        _log.warning("could not update home_summary.json", exc_info=True)
 
 
 def _merge_and_write(app: str, values: dict) -> None:

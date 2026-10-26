@@ -72,7 +72,7 @@ def key_numbers(key: str, section) -> tuple[list[tuple[str, str]], str]:
             v = _num(s.get("utilisation_pct"), ".1f")
             label = f"{v}%" if v is not None else None
         if label:
-            stats.append((str(label), "Utilisation, all departments"))
+            stats.append((str(label), "Utilisation, all departments shown"))
             if s.get("period"):
                 detail = str(s["period"])
     elif key == "downloader":
@@ -379,15 +379,16 @@ class HomeTab(QWidget):
 
     # ---------------------------------------------------------------- updates
 
-    def apply_summary(self, summary: dict, creds: dict, targets: dict) -> None:
+    def apply_summary(self, summary: dict, creds: dict, targets: dict,
+                      ran: dict | None = None) -> None:
         """GUI thread. `summary` is home_summary.read(), `creds` {portal: bool},
-        `targets` {app key: last_reports(app)}."""
+        `targets` {app key: last_reports(app)}, `ran` {app key: last_run() not never}."""
         from reporting_suite.shell import checklist as ck
         summary = summary if isinstance(summary, dict) else {}
         for name, key in APP_KEYS.items():
             self._fill_numbers(name, summary.get(key))
             self._links[name].set_targets(targets.get(key) or {})
-        flags = ck.flags_from(summary, creds)
+        flags = ck.flags_from(summary, creds, ran)
         if self.checklist.is_done("guide"):
             flags["guide"] = True           # marked this session; the write may still be pending
         self.checklist.set_flags(flags)

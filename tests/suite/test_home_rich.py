@@ -79,7 +79,7 @@ def test_key_numbers_render_from_summary(qapp):
     assert h.key_numbers_text("Weekly Time Ledger") == (
         "1,520.50 Total hours · 1,210.25 Billable hours · Week 10-12 to 10-17")
     assert h.key_numbers_text("Resource Matrix") == (
-        "87.3% Utilisation, all departments · September 2026")
+        "87.3% Utilisation, all departments shown · September 2026")
     assert h.key_numbers_text("Report Downloader") == "14 Reports done · 1 Failed"
 
 
@@ -103,7 +103,8 @@ def test_checklist_ticks_from_flags_and_credentials(qapp, memory_vault, tmp_appd
     home_summary.update("rmx", when="2026-10-01T00:00:00")
     home_summary.update("wtr", last_pdf="x.pdf")            # a save, but no run time
     home_summary.update("_checklist", guide_opened=True)
-    summary, creds, _targets = entry._read_home_facts()
+    summary, creds, _targets, ran = entry._read_home_facts()
+    assert ran == {}
     assert creds == {"support": True, "reports": False}
     flags = ck.flags_from(summary, creds)
     assert flags == {"support": True, "reports": False, "incident": False, "rmx": True,
@@ -232,10 +233,17 @@ def test_wtr_finished_run_records_shown_hours(qapp, tmp_appdata, memory_vault, m
     from reporting_suite.adapters import wtr as ad
     w, settings = _suite(monkeypatch, tmp_appdata)
     inner = ad.mount(w, settings)
-    inner.preview.total_box.set_value("1,520.50")
-    inner.preview.billable_box.set_value("1,210.25  (79.6%)")
+    from wtr.core.model import DeptRow, MemberRow, Settings, WeeklyReport
     window = [date(2026, 10, 12) + __import__("datetime").timedelta(days=i) for i in range(6)]
-    inner._cache_run(SimpleNamespace(snapshot=None, report=SimpleNamespace(window=window)))
+
+    def member(name, billable, nonbillable):    # made-up people and hours
+        return MemberRow(name, "QA", {}, {}, billable + nonbillable, 5.0, 0.0, 5.0, 7.0,
+                         expected_hours=35.0, billable_hours=billable,
+                         nonbillable_hours=nonbillable)
+    report = WeeklyReport(window, [DeptRow("QA", {}, 0.0, [
+        member("p1", 1000.0, 200.25), member("p2", 210.25, 110.0)])], Settings())
+    inner.preview.show_report(report)       # wtr's own formatting of the summary boxes
+    inner._cache_run(SimpleNamespace(snapshot=None, report=report))
     inner._summary_write.join(5)
     got = home_summary.read()["wtr"]
     assert got["total_hours"] == 1520.5 and got["billable_hours"] == 1210.25
@@ -280,3 +288,39 @@ def test_downloader_summary_event_records_counts(qapp, tmp_appdata, memory_vault
     got = home_summary.read()["downloader"]
     assert got["done"] == 2 and got["failed"] == 1 and got["when"]
     assert q.qsize() == 2                   # the panel still receives both events
+
+
+def test_last_run_ticks_ran_without_a_summary_entry(qapp, memory_vault, tmp_appdata,
+                                                    monkeypatch):
+    from reporting_suite.adapters import downloader, incident, rmx, wtr
+    from reporting_suite.shell.main_window import SuiteWindow
+    for mod in (rmx, wtr, downloader):
+        monkeypatch.setattr(mod, "last_run", lambda: ("never", None))
+    monkeypatch.setattr(incident, "last_run", lambda: ("Mon 1 Jan 2026", str(tmp_appdata)))
+    w = SuiteWindow()
+    entry.refresh_home(w)
+    assert wait_for(qapp, lambda: w.home.checklist.is_done("incident"))
+    assert home_summary.read() == {}
+    assert not w.home.checklist.is_done("rmx")
+    assert not w.home.checklist.is_done("wtr") and not w.home.checklist.is_done("downloader")
+
+
+def test_never_and_no_summary_leaves_ran_unticked(qapp):
+    assert ck.flags_from({}, {}, {"incident": False})["incident"] is False
+    assert ck.flags_from({}, {}, {"incident": True})["incident"] is True
+    h = HomeTab()
+    h.apply_summary({}, {}, {}, {k: False for k in ("incident", "rmx", "wtr", "downloader")})
+    assert h.checklist.done_count() == 0
+
+
+def test_async_writes_keep_call_order(tmp_appdata):
+    older, newer = home_summary._reserve(), home_summary._reserve()
+    home_summary._write_ordered("rmx", newer, {"period": "October 2026"})
+    home_summary._write_ordered("rmx", older, {"period": "September 2026", "extra": 1})
+    got = home_summary.read()["rmx"]
+    assert got["period"] == "October 2026"   # the stale value is dropped
+    assert got["extra"] == 1                 # a key only the older call wrote still lands
+    ts = [home_summary.update_async("rmx", n=i) for i in range(20)]
+    for t in ts:
+        t.join(5)
+    assert home_summary.read()["rmx"]["n"] == 19

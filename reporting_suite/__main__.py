@@ -123,14 +123,17 @@ class _HomeRefresher(QObject):
 
     def _work(self) -> None:
         import importlib
+        from reporting_suite.adapters._when import NEVER
         try:
+            ran = {}
             for app, name in _APP_MODULES:
                 try:
                     when, path = importlib.import_module(f"reporting_suite.adapters.{name}").last_run()
                 except Exception:           # noqa: BLE001
-                    when, path = "never", None
+                    when, path = NEVER
+                ran[name] = (when, path) != NEVER
                 self.result.emit(app, when, path)
-            self.summary.emit(_read_home_facts())
+            self.summary.emit(_read_home_facts(ran))
         finally:
             self._busy = False
         if self._again:
@@ -146,9 +149,10 @@ class _HomeRefresher(QObject):
         self._w.home.apply_summary(*facts)
 
 
-def _read_home_facts() -> tuple[dict, dict, dict]:
-    """(home_summary, {portal: sign-in saved}, {app key: report targets}); worker
-    thread only, never raises."""
+def _read_home_facts(ran: dict | None = None) -> tuple[dict, dict, dict, dict]:
+    """(home_summary, {portal: sign-in saved}, {app key: report targets},
+    {app key: last_run() is not never}); worker thread only, never raises. `ran`
+    comes from the last_run() calls the refresher already made, so no extra I/O."""
     from reporting_suite.shell import home_summary
     from reporting_suite.shell.report_links import last_reports
     summary = home_summary.read()
@@ -160,7 +164,7 @@ def _read_home_facts() -> tuple[dict, dict, dict]:
         except Exception:                   # noqa: BLE001
             creds[portal] = False
     targets = {key: last_reports(key) for _app, key in _APP_MODULES}
-    return summary, creds, targets
+    return summary, creds, targets, dict(ran or {})
 
 
 def refresh_home(window) -> None:
