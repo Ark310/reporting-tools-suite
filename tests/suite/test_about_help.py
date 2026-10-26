@@ -48,7 +48,7 @@ def test_help_button_calls_open_guide(qapp, memory_vault, tmp_appdata, monkeypat
     monkeypatch.setattr(help_mod, "open_guide", lambda parent=None: calls.append(1))
     w = SuiteWindow()
     entry.wire_shell(w)
-    w.help_button.click()
+    w.header.guide_action.trigger()
     assert calls == [1]
 
 

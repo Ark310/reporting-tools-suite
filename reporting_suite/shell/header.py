@@ -1,9 +1,9 @@
-"""56px header bar: logo, title, version pill, About and Help buttons."""
+"""56px header bar: logo, title, version pill, one Help menu (User guide, Quick tips, About)."""
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMenu, QPushButton
 
 from reporting_suite import PRODUCT_NAME, SUITE_VERSION
 from reporting_suite.shell.theme import PALETTE
@@ -31,12 +31,13 @@ class Header(QFrame):
         self.help_button = QPushButton("Help")
         self.help_button.setProperty("secondary", True)
         self.help_button.setCursor(Qt.PointingHandCursor)
-        self.about_button = QPushButton("About")
-        self.about_button.setProperty("secondary", True)
-        self.about_button.setCursor(Qt.PointingHandCursor)
+        self.help_menu = QMenu(self.help_button)
+        self.guide_action = self.help_menu.addAction("User guide (PDF)")
+        self.tips_action = self.help_menu.addAction("Quick tips")
+        self.about_action = self.help_menu.addAction("About")
+        self.help_button.setMenu(self.help_menu)
         lay.addWidget(self.logo)
         lay.addWidget(self.title)
         lay.addWidget(self.pill, 0, Qt.AlignVCenter)
         lay.addStretch(1)
-        lay.addWidget(self.about_button)
         lay.addWidget(self.help_button)

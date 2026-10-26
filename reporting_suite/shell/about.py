@@ -12,7 +12,7 @@ from reporting_suite.shell import tamper
 from reporting_suite.shell.header import LOGO_PATH
 from reporting_suite.shell.theme import PALETTE
 
-SECURITY_REL = "docs/SECURITY-REPORT.md"
+SECURITY_REL = "docs/SECURITY-REPORT.pdf"
 SECURITY_MISSING = "The security report isn't included in this build yet."
 
 
@@ -94,7 +94,7 @@ class AboutDialog(QDialog):
         lay.addLayout(buttons)
 
     def open_security_report(self) -> bool:
-        return help_mod.open_bundled(SECURITY_REL, SECURITY_MISSING, self, copy=False)
+        return help_mod.open_bundled(SECURITY_REL, SECURITY_MISSING, self, copy=True)
 
     def showEvent(self, e):
         super().showEvent(e)

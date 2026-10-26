@@ -167,7 +167,7 @@ def test_the_built_folder_holds_every_path_the_frozen_code_resolves(monkeypatch)
         monkeypatch.delattr(sys, "_MEIPASS", raising=False)
     root = paths.bundle_root()
     assert help_mod.bundled(help_mod.GUIDE_REL).is_file()
-    assert (root / "docs" / "SECURITY-REPORT.md").is_file()
+    assert (root / "docs" / "SECURITY-REPORT.pdf").is_file()
     assert incident_theme.asset_path("incident_icon.ico") is not None
     assert (rd_assets.assets_dir() / rd_assets.ICON_NAME).is_file()
     assert rmx_assets.icon_path() is not None

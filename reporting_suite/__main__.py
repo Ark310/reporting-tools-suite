@@ -185,6 +185,7 @@ def wire_shell(window) -> None:
     """Home cards, Help and About."""
     from reporting_suite.shell import help as help_mod
     from reporting_suite.shell.about import AboutDialog
+    from reporting_suite.shell.quick_tips import QuickTipsDialog
 
     def on_tab(_i: int) -> None:
         if window.tabs.currentWidget() is window.home:
@@ -204,8 +205,10 @@ def wire_shell(window) -> None:
     window.home.open_app_requested.connect(open_app)
     window.home.settings_requested.connect(window.show_settings)
     window.home.guide_requested.connect(open_guide)
-    window.help_button.clicked.connect(open_guide)
-    window.about_button.clicked.connect(lambda: AboutDialog(window).exec())
+    window.header.guide_action.triggered.connect(open_guide)
+    window.header.tips_action.triggered.connect(
+        lambda: QuickTipsDialog(window, open_guide).exec())
+    window.header.about_action.triggered.connect(lambda: AboutDialog(window).exec())
     refresh_home(window)
 
 

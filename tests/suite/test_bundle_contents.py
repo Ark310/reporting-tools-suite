@@ -140,7 +140,7 @@ def test_built_bundle_has_no_log_files():
 # app_icon.ICON_PATH, the splash manifest and every theme glyph.
 _SRC_THEME = Path(__file__).resolve().parents[2] / "reporting_suite" / "assets" / "theme"
 REQUIRED = ("docs/user-guide/Contoso-Reporting-Suite-User-Guide.pdf",
-            "docs/SECURITY-REPORT.md",
+            "docs/SECURITY-REPORT.pdf",
             "reporting_suite/assets/suite.ico",
             "reporting_suite/assets/splash/manifest.json",
             *(f"reporting_suite/assets/theme/{p.name}" for p in sorted(_SRC_THEME.glob("*.png"))))

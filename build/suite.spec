@@ -133,6 +133,7 @@ def _merged_app_assets():
 suite_datas = [
     (str(ROOT / "reporting_suite" / "assets"), "reporting_suite/assets"),
     (str(ROOT / "docs" / "SECURITY-REPORT.md"), "docs"),
+    (str(ROOT / "docs" / "SECURITY-REPORT.pdf"), "docs"),
     *_merged_app_assets(),
 ]
 # The user guide PDFs arrive in Task 21; an empty glob must not fail the build.

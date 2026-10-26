@@ -172,6 +172,7 @@ def test_the_spec_resolves_browser_datas_with_correct_directory_names(tmp_path, 
     pairs = {(Path(src).name, dest) for src, dest in datas}
     assert ("assets", "reporting_suite/assets") in pairs
     assert ("SECURITY-REPORT.md", "docs") in pairs
+    assert ("SECURITY-REPORT.pdf", "docs") in pairs
     for name in ("incident_icon.ico", "report_downloader.ico", "matrix_icon.ico",
                  "clock_icon.ico", "Contoso-logo.png", "contoso_logo.png"):
         assert (name, "assets") in pairs, name

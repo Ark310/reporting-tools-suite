@@ -153,7 +153,7 @@ def test_help_opening_guide_sets_flag(qapp, memory_vault, tmp_appdata, monkeypat
     monkeypatch.setattr(help_mod, "open_bundled", lambda *a, **k: True)
     w = SuiteWindow()
     entry.wire_shell(w)
-    w.help_button.click()
+    w.header.guide_action.trigger()
     assert w.home.checklist.is_done("guide")
     assert wait_for(qapp, lambda: (home_summary.read().get("_checklist") or {}).get("guide_opened"))
 

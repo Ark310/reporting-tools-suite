@@ -255,7 +255,7 @@ def shot_home(c: Ctx) -> None:
     inc_card = home.last_run_label("Incident Reports").parentWidget()
     al = {
         "tabBar": w.tabs.tabBar(),
-        "helpButton": w.help_button, "aboutButton": w.about_button,
+        "helpButton": w.help_button,
         "supportCard": sup_card, "reportsCard": rep_card,
         "supportSignIn": sup_card.findChild(QPushButton),
         "incidentCard": inc_card,
