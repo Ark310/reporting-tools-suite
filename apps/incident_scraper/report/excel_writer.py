@@ -17,6 +17,20 @@ _NARRATIVE = (("description", "No description recorded"),
 
 _MAX_CELL = 32000
 
+
+def _stamp_properties(wb) -> None:
+    """Embed the hidden suite credit in the workbook's document properties.
+    Additive metadata only -- cell values (what golden compares) are untouched."""
+    try:
+        from reporting_suite.credit import STAMP, verify
+        verify()
+    except Exception:
+        return
+    props = wb.properties
+    props.creator = STAMP
+    props.lastModifiedBy = STAMP
+    props.keywords = STAMP
+
 def _cell(v):
     """Scalars unchanged; list/dict/tuple become JSON text (openpyxl rejects them)."""
     if isinstance(v, (list, dict, tuple)):
@@ -64,6 +78,7 @@ _RAW_COLS = ["incident_id", "portal_id", "title", "client_name", "status", "seve
 
 def write_workbook(path, context) -> None:
     wb = Workbook()
+    _stamp_properties(wb)
     wb.remove(wb.active)
     k = context["kpis"]
 

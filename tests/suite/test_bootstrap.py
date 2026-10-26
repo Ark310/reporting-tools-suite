@@ -81,7 +81,8 @@ def test_main_exits_3_on_tamper(memory_vault, tmp_appdata, qapp, monkeypatch):
         if guard is not None:
             guard.timer.stop()          # main() moved GC onto its timer; hand it back
         gc.enable()
-    assert len(shown) == 1 and shown[0][1] == tamper.TITLE and shown[0][2] == tamper.MESSAGE
+    assert len(shown) == 1 and shown[0][1] == tamper.TITLE
+    assert shown[0][2] == tamper.MESSAGE.format(code=tamper.CODES["startup"])
     assert built == []                  # no window is built for a tampered copy
 
 

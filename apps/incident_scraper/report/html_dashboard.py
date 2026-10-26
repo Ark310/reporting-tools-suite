@@ -347,6 +347,16 @@ def _credit_line() -> str | None:
     return credit_line_for_reports("Incident Report Scraper", incident_scraper.APP_VERSION)
 
 
+def _generator_stamp() -> str:
+    """Hidden credit stamp for the <meta name="generator"> tag (not golden-compared)."""
+    try:
+        from reporting_suite.credit import STAMP, verify
+        verify()
+        return STAMP
+    except Exception:
+        return "Contoso Reporting Tools Suite"
+
+
 def render(context) -> str:
     credit = _credit_line()
     credit_html = f'<br><span class="credit">{escape(credit)}</span>' if credit else ""
@@ -493,6 +503,7 @@ def render(context) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="{escape(_generator_stamp())}">
 <title>Contoso Incident Report</title><style>{css}</style></head>
 <body><div class="wrap">
 <header><h1>Contoso Incident Report</h1>

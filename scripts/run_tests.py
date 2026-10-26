@@ -22,12 +22,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# The bundle-contents tests are layout-agnostic: SUITE_DIST names the built folder to
+# check. Point them at the current Nuitka standalone build when it exists, so a
+# stale PyInstaller folder left under dist/ cannot fail them.
+_NUITKA_DIST = ROOT / "dist" / "nuitka" / "ContosoReportingSuite.dist"
+_SUITE_ENV = {"SUITE_DIST": str(_NUITKA_DIST)} if _NUITKA_DIST.is_dir() else {}
+
 GROUPS: list[tuple[str, str, dict[str, str]]] = [
     ("incident", "tests/apps/incident", {}),
     ("rmx", "tests/apps/rmx", {"SUITE_RMX_REAL_PDF": "1"}),
     ("wtr", "tests/apps/wtr", {}),
     ("downloader", "tests/apps/downloader", {}),
-    ("suite", "tests/suite", {}),
+    ("suite", "tests/suite", _SUITE_ENV),
     ("golden", "tests/golden", {}),
 ]
 

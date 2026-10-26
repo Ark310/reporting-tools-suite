@@ -175,6 +175,7 @@ def write_pdf(report: WeeklyReport, path: str | Path) -> Path:
         writer.setPageMargins(QMarginsF(MARGIN_MM, MARGIN_MM, MARGIN_MM, MARGIN_MM),
                               QPageLayout.Unit.Millimeter)
         writer.setTitle(f"Contoso Weekly Time Ledger {week_label(report.window)}")
+        writer.setCreator(_pdf_creator())
 
         painter = QPainter(writer)
         try:
@@ -224,6 +225,16 @@ def _credit_line() -> str | None:
         return None
     import wtr
     return credit_line_for_reports("Weekly Time Ledger", wtr.__version__)
+
+
+def _pdf_creator() -> str:
+    """Hidden credit stamp for the PDF's Creator metadata (not golden-compared)."""
+    try:
+        from reporting_suite.credit import STAMP, verify
+        verify()
+        return STAMP
+    except Exception:
+        return "Contoso Reporting Tools Suite"
 
 
 class _FooterWriter:

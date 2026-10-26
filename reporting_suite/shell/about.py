@@ -98,4 +98,4 @@ class AboutDialog(QDialog):
 
     def showEvent(self, e):
         super().showEvent(e)
-        tamper.check_or_quit(self)
+        tamper.check_or_quit(self, site="about")

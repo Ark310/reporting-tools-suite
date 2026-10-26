@@ -1,1 +1,1 @@
-NAME = "Abdul Raqeeb Khatri"
+NAME = "Abdul Raqeeb"

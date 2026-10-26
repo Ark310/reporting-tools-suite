@@ -152,7 +152,7 @@ class AnimatedSplash(QWidget):
         if self._started:
             return
         self._on_finished = on_finished
-        if not tamper.check_or_quit(self):
+        if not tamper.check_or_quit(self, site="splash"):
             return                      # tamper module shows the notice and exits
         scr = QGuiApplication.primaryScreen()
         if scr is not None:

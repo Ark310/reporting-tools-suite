@@ -49,6 +49,9 @@ def copy_to_local(src: Path) -> Path:
 
 
 def open_bundled(rel: str, missing_message: str, parent=None, copy: bool = True) -> bool:
+    from reporting_suite.shell import tamper
+    if not tamper.check_or_quit(parent, site="help"):
+        return False
     src = bundled(rel)
     if not src.is_file():
         QMessageBox.information(parent, TITLE, missing_message)

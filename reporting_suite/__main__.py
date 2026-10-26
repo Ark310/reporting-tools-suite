@@ -304,7 +304,7 @@ def main() -> int:
     app.setApplicationName(PRODUCT_NAME)
     app_icon.apply(app)
 
-    if not tamper.check_or_quit():
+    if not tamper.check_or_quit(site="startup"):
         # Ruling R10: tamper.py queues the notice and calls QApplication.exit(3).
         return app.exec()
 
@@ -312,6 +312,10 @@ def main() -> int:
     app.aboutToQuit.connect(hooks.run_shutdown)
     window = build_window(show_splash=True)
     app._reporting_suite_window = window          # keep it alive for the event loop
+    # Frozen builds only: a periodic timer and a one-shot background re-check
+    # (both no-ops from source, where the manifest is None).
+    tamper.start_periodic_checks(window)
+    tamper.start_background_recheck(window)
     return app.exec()
 
 

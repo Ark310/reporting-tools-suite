@@ -19,7 +19,7 @@ class Footer(QWidget):
         lay.addWidget(self.label)
 
     def paintEvent(self, event):
-        if not tamper.check_or_quit(self.window()):
+        if not tamper.check_or_quit(self.window(), site="footer"):
             self.label.setText("")
             return
         super().paintEvent(event)

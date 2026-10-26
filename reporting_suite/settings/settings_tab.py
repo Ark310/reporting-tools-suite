@@ -461,6 +461,11 @@ class SettingsTab(QWidget):
         lay.addLayout(self._apps_box)
         lay.addStretch(1)
 
+    def showEvent(self, e):
+        super().showEvent(e)
+        from reporting_suite.shell import tamper
+        tamper.check_or_quit(self.window(), site="settings")
+
     @staticmethod
     def _heading(text: str) -> QLabel:
         lab = QLabel(text)

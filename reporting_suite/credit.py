@@ -6,6 +6,8 @@ from __future__ import annotations
 import hashlib
 
 from reporting_suite import PRODUCT_NAME, SUITE_VERSION, _sig
+from reporting_suite.auth import _sig4
+from reporting_suite.settings import _sig3
 from reporting_suite.shell import _sig2
 
 _EXPECTED = "bae2a2f3b8a4b19f66927787b0ec64151d566adc4291e0d5a78f085746952205"
@@ -16,11 +18,18 @@ class TamperError(RuntimeError):
 
 
 def _assemble() -> str:
-    return f"{_sig2.LEAD}{_sig.NAME} & {_sig2.PARTNER}"
+    # The credit line is built from four separate modules (one per package); any
+    # single edit changes the text and so fails the SHA-256 check in verify().
+    return (f"{_sig2.LEAD}{_sig.NAME}{_sig3.GAP}{_sig4.SURNAME}"
+            f"{_sig3.AMP}{_sig2.PARTNER}")
 
 
 CREDIT = _assemble()
 FOOTER = f"{PRODUCT_NAME} v{SUITE_VERSION} · {CREDIT}"
+# Hidden stamp embedded in report file metadata (Excel/PDF properties, HTML
+# <meta generator>). Same text as the visible footer; additive, never compared by
+# the golden harness.
+STAMP = FOOTER
 
 
 def verify() -> None:

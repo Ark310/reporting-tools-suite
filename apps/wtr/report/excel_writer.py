@@ -26,6 +26,20 @@ from wtr.report.validation_sheet import write_validation_sheet
 SHEET_NAME = "General Report"
 NA = "N/A"
 
+
+def _stamp_properties(workbook: Workbook) -> None:
+    """Embed the hidden suite credit in the workbook document properties.
+    Additive metadata only -- never a cell value, so golden is unaffected."""
+    try:
+        from reporting_suite.credit import STAMP, verify
+        verify()
+    except Exception:
+        return
+    props = workbook.properties
+    props.creator = STAMP
+    props.lastModifiedBy = STAMP
+    props.keywords = STAMP
+
 HEADERS = (
     "Total Work days this week", "Approved Absent days for the Week",
     "Expected Work Days for the Week", "Expected Hours for the Week",
@@ -555,6 +569,7 @@ def write_workbook(
     try:
         os.close(fd)
         workbook = Workbook()
+        _stamp_properties(workbook)
         workbook.remove(workbook.active)
         write_general_report(workbook, report)
         # Straight after the General Report it explains, and always written: a

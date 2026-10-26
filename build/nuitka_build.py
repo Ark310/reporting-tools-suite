@@ -17,6 +17,7 @@ build/version_info.txt (Nuitka has no flag for the Comments string).
 from __future__ import annotations
 
 import os
+import secrets
 import struct
 import subprocess
 import sys
@@ -26,7 +27,29 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT))
 import nuitka_data  # noqa: E402
+from reporting_suite.security import integrity  # noqa: E402
+
+MANIFEST_PY = ROOT / "reporting_suite" / "security" / "_manifest.py"
+# The committed placeholder: restored verbatim after every build so the repo never
+# carries a machine-specific manifest. Held as a constant (not read from disk) so a
+# prior interrupted build cannot leave a generated manifest behind as the "placeholder".
+MANIFEST_PLACEHOLDER = '''\
+"""Bundle manifest for the integrity check.
+
+This committed placeholder has ``MANIFEST = None``, which means "source run --
+skip the bundle check". ``build/nuitka_build.py`` overwrites this file with a
+generated manifest just before compiling (so the manifest is baked into the exe)
+and restores this placeholder afterwards, so the repository never carries a
+machine-specific manifest.
+
+See ``reporting_suite/security/integrity.py`` for the shape of a real MANIFEST.
+"""
+from __future__ import annotations
+
+MANIFEST = None
+'''
 
 ICO = ROOT / "reporting_suite" / "assets" / "suite.ico"
 OUT_DIR = ROOT / "dist" / "nuitka"
@@ -142,6 +165,38 @@ def write_version_resource(exe: Path) -> None:
         raise SystemExit(f"nuitka_build: Comments resource read back as {comments!r}")
 
 
+# --- bundle manifest (anti-tamper) --------------------------------------------
+
+def _dist_ready(dist: Path) -> bool:
+    """True when a prior standalone dist with its third-party DLLs is present, so
+    the pre-known files can be hashed before this compile."""
+    return (dist / EXE_NAME).is_file() and any(dist.glob("python3*.dll"))
+
+
+def generate_manifest(dist: Path) -> dict:
+    """Write reporting_suite/security/_manifest.py from the pre-known dist files.
+
+    Everything except the exe (covered by the signed sidecar) and the runtime-
+    written Chromium files is hashed. The third-party DLLs/.pyd and data files are
+    byte-identical across builds from the same venv, so hashing the prior dist's
+    copies before recompiling is sound; main() re-verifies after the compile.
+    """
+    key_parts = [secrets.token_hex(8) for _ in range(4)]
+    manifest = integrity.build_manifest(dist, exe_name=EXE_NAME, key_parts=key_parts)
+    MANIFEST_PY.write_text(integrity.render_module(manifest), encoding="utf-8")
+    print(f"nuitka_build: manifest covers {len(manifest['files'])} files "
+          f"(exe via signed sidecar {manifest['sidecar']})", flush=True)
+    return manifest
+
+
+def _compile(args: list[str], env: dict) -> int:
+    started = time.monotonic()
+    rc = subprocess.call(args, cwd=ROOT, env=env)
+    print(f"nuitka_build: Nuitka exited {rc} after "
+          f"{(time.monotonic() - started) / 60:.1f} min", flush=True)
+    return rc
+
+
 def main() -> int:
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(
@@ -153,22 +208,40 @@ def main() -> int:
     if "--standalone" not in args or any(a.startswith("--onefile") for a in args):
         raise SystemExit("nuitka_build: expected a standalone (not onefile) build; "
                          "the version-resource post-step would corrupt a onefile exe.")
-    started = time.monotonic()
-    rc = subprocess.call(args, cwd=ROOT, env=env)
-    minutes = (time.monotonic() - started) / 60
-    print(f"nuitka_build: Nuitka exited {rc} after {minutes:.1f} min", flush=True)
-    if rc:
-        return rc
-    exe = DIST / EXE_NAME
-    # Standalone output is a folder (<name>.dist) beside the exe's DLLs; its absence
-    # means Nuitka produced something else (e.g. onefile) - do not touch it.
-    if not exe.is_file() or not any(DIST.glob("python3*.dll")):
-        print(f"nuitka_build: no standalone {exe} (with its DLLs) was produced",
-              file=sys.stderr)
-        return 1
-    write_version_resource(exe)
-    print(f"nuitka_build: built {exe}", flush=True)
-    return 0
+
+    try:
+        # Bootstrap: with no prior dist there is nothing to hash yet, so compile once
+        # with the placeholder manifest to produce the file set, then regenerate.
+        if not _dist_ready(DIST):
+            print("nuitka_build: no prior dist - bootstrap compile to seed the manifest",
+                  flush=True)
+            rc = _compile(args, env)
+            if rc or not _dist_ready(DIST):
+                print("nuitka_build: bootstrap compile did not produce a standalone dist",
+                      file=sys.stderr)
+                return rc or 1
+
+        manifest = generate_manifest(DIST)   # writes real _manifest.py (compiled in next)
+        rc = _compile(args, env)
+        if rc:
+            return rc
+        exe = DIST / EXE_NAME
+        if not exe.is_file() or not any(DIST.glob("python3*.dll")):
+            print(f"nuitka_build: no standalone {exe} (with its DLLs) was produced",
+                  file=sys.stderr)
+            return 1
+        write_version_resource(exe)          # rewrites exe bytes -> hash the exe AFTER this
+        integrity.write_sidecar(DIST, manifest)
+        verdict = integrity.verify_bundle(DIST, manifest)
+        if verdict is not None:
+            print(f"nuitka_build: post-build integrity check failed ({verdict}). A "
+                  f"pre-known file changed between builds - re-run nuitka_build.",
+                  file=sys.stderr)
+            return 1
+        print(f"nuitka_build: built {exe} (integrity verified)", flush=True)
+        return 0
+    finally:
+        MANIFEST_PY.write_text(MANIFEST_PLACEHOLDER, encoding="utf-8")
 
 
 if __name__ == "__main__":

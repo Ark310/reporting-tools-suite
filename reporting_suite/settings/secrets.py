@@ -16,8 +16,14 @@ SERVICES_OVERRIDE_ENV = "SUITE_KEYRING_SERVICE_PREFIX"
 
 
 def service(portal: str) -> str:
-    """The Credential Manager service name for a portal (see SERVICES_OVERRIDE_ENV)."""
-    prefix = os.environ.get(SERVICES_OVERRIDE_ENV, "").strip()
+    """The Credential Manager service name for a portal (see SERVICES_OVERRIDE_ENV).
+
+    The override is for tests and probes only. A shipped (frozen) app ignores it
+    outright, so no environment variable can ever redirect a real user's vault
+    lookups to another service name.
+    """
+    from reporting_suite.shell.paths import is_frozen
+    prefix = "" if is_frozen() else os.environ.get(SERVICES_OVERRIDE_ENV, "").strip()
     if prefix:
         return f"{prefix}/{SERVICES[portal].split('/', 1)[1]}"
     return SERVICES[portal]

@@ -159,7 +159,7 @@ def export_pdf(path: str, matrix, period_label: str, version: str,
     writer = QPdfWriter(path)
     writer.setResolution(DPI)
     writer.setTitle(f"Resource Matrix — {period_label}")
-    writer.setCreator(f"Contoso Resource Matrix v{version}")
+    writer.setCreator(_pdf_creator(version))
     writer.setPageLayout(QPageLayout(
         QPageSize(QPageSize.PageSizeId.Letter), QPageLayout.Orientation.Landscape,
         QMarginsF(MARGIN_IN, MARGIN_IN, MARGIN_IN, MARGIN_IN),
@@ -344,6 +344,18 @@ def _credit_line() -> str | None:
         return None
     from rmx import __version__
     return credit_line_for_reports("Resource Matrix", __version__)
+
+
+def _pdf_creator(version: str) -> str:
+    """PDF Creator metadata with the hidden suite credit stamp appended (not
+    golden-compared). Falls back to the plain product string outside the suite."""
+    base = f"Contoso Resource Matrix v{version}"
+    try:
+        from reporting_suite.credit import STAMP, verify
+        verify()
+        return f"{base} · {STAMP}"
+    except Exception:
+        return base
 
 
 def credit_rect(width, y, height, inch) -> QRectF:
