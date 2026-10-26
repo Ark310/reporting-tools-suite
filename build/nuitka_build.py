@@ -17,7 +17,6 @@ build/version_info.txt (Nuitka has no flag for the Comments string).
 from __future__ import annotations
 
 import os
-import secrets
 import struct
 import subprocess
 import sys
@@ -55,7 +54,9 @@ ICO = ROOT / "reporting_suite" / "assets" / "suite.ico"
 OUT_DIR = ROOT / "dist" / "nuitka"
 EXE_NAME = "ContosoReportingSuite.exe"
 DIST = OUT_DIR / "ContosoReportingSuite.dist"
-JOBS = int(os.environ.get("SUITE_NUITKA_JOBS", "4"))
+# Default 2 to keep peak RAM down (the C compile of PySide6/Playwright-sized
+# programs is memory-hungry); override with SUITE_NUITKA_JOBS.
+JOBS = int(os.environ.get("SUITE_NUITKA_JOBS", "2"))
 
 VERSION = (2, 0, 0, 0)
 STRINGS = {
@@ -179,10 +180,11 @@ def generate_manifest(dist: Path) -> dict:
     Everything except the exe (covered by the signed sidecar) and the runtime-
     written Chromium files is hashed. The third-party DLLs/.pyd and data files are
     byte-identical across builds from the same venv, so hashing the prior dist's
-    copies before recompiling is sound; main() re-verifies after the compile.
+    copies before recompiling is sound; main() re-verifies after the compile. The
+    written module is an opaque blob (obfuscated); the random per-build secret and
+    salt never appear as plain text.
     """
-    key_parts = [secrets.token_hex(8) for _ in range(4)]
-    manifest = integrity.build_manifest(dist, exe_name=EXE_NAME, key_parts=key_parts)
+    manifest = integrity.build_manifest(dist, exe_name=EXE_NAME)
     MANIFEST_PY.write_text(integrity.render_module(manifest), encoding="utf-8")
     print(f"nuitka_build: manifest covers {len(manifest['files'])} files "
           f"(exe via signed sidecar {manifest['sidecar']})", flush=True)

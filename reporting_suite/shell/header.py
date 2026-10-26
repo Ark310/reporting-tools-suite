@@ -41,3 +41,8 @@ class Header(QFrame):
         lay.addWidget(self.pill, 0, Qt.AlignVCenter)
         lay.addStretch(1)
         lay.addWidget(self.help_button)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        from reporting_suite.shell import tamper
+        tamper.check_or_quit(self.window(), site="header")

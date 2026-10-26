@@ -29,6 +29,9 @@ def open_output(path: str) -> bool:
     The path comes from last_run() (already checked off-thread); this is one stat."""
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QDesktopServices
+    from reporting_suite.shell import tamper
+    if not tamper.check_or_quit(site="menu"):
+        return False
     if not path:
         return False
     p = Path(path)

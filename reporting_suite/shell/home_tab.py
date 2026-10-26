@@ -221,6 +221,11 @@ class HomeTab(QWidget):
         lay.addWidget(PortalDiagram())
         lay.addStretch(1)
 
+    def showEvent(self, e):
+        super().showEvent(e)
+        from reporting_suite.shell import tamper
+        tamper.check_or_quit(self.window(), site="home")
+
     @staticmethod
     def _heading(text):
         lab = QLabel(text)

@@ -60,8 +60,8 @@ def test_credit_intact_and_text_exact():
 def test_codes_distinct_non_sequential_and_cover_sites():
     assert len(tamper.CODES) >= 12
     assert len(set(tamper.CODES.values())) == len(tamper.CODES)
-    for site in ("startup", "bundle-startup", "bundle-late", "timer", "footer",
-                 "splash", "about", "help", "settings"):
+    for site in ("startup", "bundle-late", "timer", "footer", "splash", "about",
+                 "help", "settings", "header", "home", "menu"):
         assert site in tamper.CODES
     numbers = [int(c.split("-")[1]) for c in tamper.CODES.values()]
     assert numbers != sorted(numbers)        # not a sequential run
@@ -209,13 +209,31 @@ def test_source_run_skips_bundle_check(tmp_path):
     assert integrity.verify_bundle(tmp_path) is None
 
 
-def test_manifest_module_roundtrip(tmp_path):
+def test_manifest_module_roundtrip_and_is_opaque(tmp_path):
     root = _make_dist(tmp_path / "dist")
-    manifest = integrity.build_manifest(root, key_parts=["aa", "bb"])
+    manifest = integrity.build_manifest(root)
     source = integrity.render_module(manifest)
+    # No filename, no 64-hex hash, no "secret"/"salt" literal appears in the source.
+    assert "chrome.exe" not in source and "python312.dll" not in source
+    assert "ContosoReportingSuite.exe" not in source
+    import re
+    assert not re.search(r"[0-9a-f]{64}", source)
     namespace: dict = {}
     exec(compile(source, "_manifest.py", "exec"), namespace)
-    assert namespace["MANIFEST"] == manifest
+    decoded = namespace["MANIFEST"]
+    assert decoded["files"] == manifest["files"]
+    assert decoded["exe"] == manifest["exe"] and decoded["sidecar"] == manifest["sidecar"]
+    assert integrity.hmac_key(decoded) == integrity.hmac_key(manifest)
+
+
+def test_should_stop_abandons_the_hash_scan(tmp_path):
+    root = _make_dist(tmp_path / "dist")
+    manifest = _armed(root)
+    # logo is b"logo" (4 bytes); keep the size identical so the cheap size check
+    # passes and only the hash would catch the change.
+    (root / "assets" / "logo.png").write_bytes(b"XXXX")
+    assert integrity.verify_bundle(root, manifest, should_stop=lambda: True) is None
+    assert integrity.verify_bundle(root, manifest) == "changed"
 
 
 # --- hidden stamps ------------------------------------------------------------
@@ -227,6 +245,16 @@ def test_incident_excel_stamp_in_properties():
     excel_writer._stamp_properties(wb)
     assert wb.properties.creator == credit.STAMP
     assert wb.properties.keywords == credit.STAMP
+
+
+def test_incident_xlsx_core_xml_creator_on_written_file(tmp_path):
+    from openpyxl import Workbook, load_workbook
+    from incident_scraper.report import excel_writer
+    wb = Workbook()
+    excel_writer._stamp_properties(wb)
+    path = tmp_path / "incident.xlsx"
+    wb.save(path)
+    assert load_workbook(path).properties.creator == credit.STAMP
 
 
 def test_wtr_excel_stamp_in_properties():

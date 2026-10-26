@@ -310,6 +310,7 @@ def main() -> int:
 
     theme.apply(app)
     app.aboutToQuit.connect(hooks.run_shutdown)
+    tamper.install_quit_guard(app)          # recheck workers abandon cleanly on quit
     window = build_window(show_splash=True)
     app._reporting_suite_window = window          # keep it alive for the event loop
     # Frozen builds only: a periodic timer and a one-shot background re-check

@@ -70,6 +70,12 @@ def test_self_contained_and_no_close_date():
     for banned in ("turnaround", "Closed date", "closed date"):
         assert banned.lower() not in html.lower()
 
+def test_hidden_generator_stamp_in_meta():
+    from html import escape
+    from reporting_suite.credit import STAMP
+    html = render(_ctx())
+    assert f'<meta name="generator" content="{escape(STAMP)}">' in html
+
 def test_structure_nav_sections_and_drilldown():
     html = render(_ctx())
     assert "<nav" in html

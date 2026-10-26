@@ -29,6 +29,14 @@ def test_write_pdf_produces_a_real_pdf(tmp_path, qapp):
     assert len(data) > 2000, "a page with a table and a logo should not be tiny"
 
 
+def test_pdf_creator_carries_the_hidden_stamp(tmp_path, qapp):
+    from reporting_suite.credit import STAMP
+    data = write_pdf(sample_report(), tmp_path / "r.pdf").read_bytes()
+    assert b"/Creator" in data
+    # QPdfWriter stores PDF metadata as UTF-16BE; the full stamp is embedded there.
+    assert STAMP.encode("utf-16-be") in data
+
+
 def test_the_pdf_has_more_than_one_page_when_there_are_deviations(tmp_path, qapp):
     """Deviations get their own page so the grid is never pushed off the first."""
     from wtr.core.model import Deviation
