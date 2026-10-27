@@ -110,9 +110,11 @@ def _run_check(site: str) -> None:
     """
     credit.verify()
     if site == "startup":
+        # Fast GUI-thread check: sizes + sidecar HMAC + a small hash sample; the exe's
+        # full SHA-256 and the big files are left to the off-thread worker recheck.
         verdict = integrity.verify_bundle(paths.bundle_root(),
                                           max_bytes=_GUI_MAX_BYTES,
-                                          sample=_STARTUP_SAMPLE)
+                                          sample=_STARTUP_SAMPLE, hash_exe=False)
         if verdict is not None:
             raise credit.TamperError(f"bundle-{verdict}")
 
@@ -179,15 +181,18 @@ class _Marshal(QObject):
 def _recheck_worker(marshal: "_Marshal", site: str) -> None:
     verdict = None
     try:
-        credit.verify()
-        verdict = integrity.verify_bundle(paths.bundle_root(),
-                                          should_stop=_stop.is_set)
-    except credit.TamperError:
-        verdict = "credit"
+        try:
+            credit.verify()
+            verdict = integrity.verify_bundle(paths.bundle_root(),
+                                              should_stop=_stop.is_set)
+        except credit.TamperError:
+            verdict = "credit"
+        # Emit inside the try: if the window (and its _Marshal child) was destroyed
+        # at close, the emit raises in this daemon thread and is swallowed here.
+        if not _stop.is_set():
+            marshal.done.emit(verdict, site)
     except Exception:
-        verdict = None
-    if not _stop.is_set():
-        marshal.done.emit(verdict, site)
+        pass
 
 
 def _launch_recheck(window, site: str) -> None:

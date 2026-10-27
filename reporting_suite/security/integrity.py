@@ -108,13 +108,23 @@ def _sha256_tolerant(path: Path) -> str | None:
     return None
 
 
-def _size_tolerant(path: Path) -> int | None:
+_MISSING = object()
+
+
+def _stat_size(path: Path):
+    """One stat per file. Returns the size, ``_MISSING`` if absent, or ``None`` on a
+    transient error -- retried once so a momentary lock is skipped, not tripped."""
     for attempt in range(2):
         try:
             return path.stat().st_size
+        except FileNotFoundError:
+            if attempt == 0:
+                continue
+            return _MISSING
         except OSError:
             if attempt == 0:
                 continue
+            return None
     return None
 
 
@@ -232,10 +242,8 @@ def render_module(manifest: dict) -> str:
 
 # --- verifying (runtime + tests) ----------------------------------------------
 
-def _verify_exe(root: Path, manifest: dict) -> str | None:
+def _verify_exe(root: Path, manifest: dict, *, hash_exe: bool = True) -> str | None:
     exe = root / manifest["exe"]
-    if not exe.is_file():
-        return "missing"
     sidecar = root / manifest["sidecar"]
     if not sidecar.is_file():
         return "missing"
@@ -250,12 +258,20 @@ def _verify_exe(root: Path, manifest: dict) -> str | None:
                         hashlib.sha256).hexdigest()
     if not hmac.compare_digest(mac, expected):
         return "changed"
+    # One stat: size against the signed record (and existence).
+    size = _stat_size(exe)
+    if size is _MISSING:
+        return "missing"
+    if size is None:
+        return None                          # transient lock: skip, never trip
     try:
-        if exe.stat().st_size != int(size_s):
+        if size != int(size_s):
             return "changed"
-    except (OSError, ValueError):
+    except ValueError:
         return "changed"
-    if _sha256_tolerant(exe) not in (sha, None):
+    # The full exe SHA-256 (52 MB) is deferred to the off-thread worker; the startup
+    # check (hash_exe=False) trusts the size + signed record and leaves content to it.
+    if hash_exe and _sha256_tolerant(exe) not in (sha, None):
         return "changed"
     return None
 
@@ -269,13 +285,15 @@ def _manifest_entry(value):
 
 def verify_bundle(root: Path, manifest: dict | None = None, *,
                   max_bytes: int | None = None, sample: int | None = None,
-                  should_stop=None) -> str | None:
+                  hash_exe: bool = True, should_stop=None) -> str | None:
     """Return None if intact (or a source run), else the first failure kind.
 
-    * Every manifest file's presence and size is always checked (cheap stat).
+    * Every manifest file's presence and size is always checked (one stat each).
     * ``max_bytes`` skips *hashing* files larger than that many bytes.
     * ``sample`` hashes only that many randomly chosen files (the GUI-thread checks
       use it to stay fast); without it, every eligible file is hashed.
+    * ``hash_exe`` False verifies the exe by size + signed record only, leaving the
+      full 52 MB exe SHA-256 to the off-thread worker (startup uses this).
     * ``should_stop`` is polled during the hash loop so a worker can abandon the
       scan cleanly when the app is quitting.
     """
@@ -288,14 +306,13 @@ def verify_bundle(root: Path, manifest: dict | None = None, *,
     root = Path(root)
     files: dict = manifest["files"]
 
-    # Presence + size for every file (cheap), collecting hash candidates.
+    # Presence + size for every file (one stat each), collecting hash candidates.
     candidates: list[str] = []
     for rel, value in files.items():
         _, expected_size = _manifest_entry(value)
-        p = root / rel
-        if not p.is_file():
+        size = _stat_size(root / rel)
+        if size is _MISSING:
             return "missing"
-        size = _size_tolerant(p)
         if size is None:
             continue                         # transient lock: skip, never trip
         if expected_size is not None and size != expected_size:
@@ -317,7 +334,7 @@ def verify_bundle(root: Path, manifest: dict | None = None, *,
         if digest != expected_sha:
             return "changed"
 
-    verdict = _verify_exe(root, manifest)
+    verdict = _verify_exe(root, manifest, hash_exe=hash_exe)
     if verdict is not None:
         return verdict
 

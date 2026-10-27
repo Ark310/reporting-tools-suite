@@ -226,6 +226,31 @@ def test_manifest_module_roundtrip_and_is_opaque(tmp_path):
     assert integrity.hmac_key(decoded) == integrity.hmac_key(manifest)
 
 
+def test_startup_does_not_hash_the_exe(tmp_path, monkeypatch):
+    root = _make_dist(tmp_path / "dist")
+    manifest = _armed(root)
+    hashed: list[str] = []
+    real = integrity._sha256
+    monkeypatch.setattr(integrity, "_sha256",
+                        lambda p: hashed.append(p.name) or real(p))
+    # Startup: no sampled file hashes and no exe hash (size + signed record only).
+    assert integrity.verify_bundle(root, manifest, max_bytes=64 * 1024 * 1024,
+                                   sample=0, hash_exe=False) is None
+    assert integrity.DEFAULT_EXE not in hashed
+    assert hashed == []
+    # The worker recheck (hash_exe default True) does hash the exe.
+    hashed.clear()
+    assert integrity.verify_bundle(root, manifest) is None
+    assert integrity.DEFAULT_EXE in hashed
+
+
+def test_missing_vs_transient_lock_distinguished(tmp_path, monkeypatch):
+    root = _make_dist(tmp_path / "dist")
+    manifest = _armed(root)
+    (root / "python312.dll").unlink()
+    assert integrity.verify_bundle(root, manifest) == "missing"   # genuinely absent
+
+
 def test_should_stop_abandons_the_hash_scan(tmp_path):
     root = _make_dist(tmp_path / "dist")
     manifest = _armed(root)
