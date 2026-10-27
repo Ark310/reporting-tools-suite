@@ -62,14 +62,17 @@ WelcomeLabel2=This will install [name/ver] for your Windows account (no administ
 [InstallDelete]
 ; Empty the old program folder so an upgrade never leaves stale code files that
 ; would trip the integrity manifest. Only when {app} really is a suite install.
+; Residual: a damaged install with neither marker file skips this clean-up (the
+; app then exits on its integrity check; reinstall into an empty folder).
 Type: filesandordirs; Name: "{app}\*"; Check: IsSuiteDir
 
 [Files]
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
-Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
+; The exe embeds the Contoso icon (reporting_suite\assets\suite.ico, see test_app_icon).
+Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"
+Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent

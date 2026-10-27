@@ -64,12 +64,20 @@ def main() -> int:
     iscc = find_iscc()
     print(f"ISCC: {iscc}")
     short = Path(tempfile.mkdtemp(prefix="suiteiss_")) / "src"
-    _winapi.CreateJunction(str(DIST), str(short))
+    rc = 1
     try:
+        _winapi.CreateJunction(str(DIST), str(short))
         rc = subprocess.call([str(iscc), "/Q", f"/DDistDir={short}", str(ISS)], cwd=HERE)
     finally:
-        os.rmdir(short)                  # removes the junction only, never the target
-        os.rmdir(short.parent)
+        # rmdir on a junction removes only the reparse point, never the target. A
+        # clean-up failure is a warning: it must not mask ISCC's return code.
+        for d in (short, short.parent):
+            try:
+                if d == short and not os.path.lexists(d):
+                    continue
+                os.rmdir(d)
+            except OSError as e:
+                print(f"warning: could not remove {d}: {e}", file=sys.stderr)
     if rc != 0:
         return rc
     print(f"{OUTPUT} ({OUTPUT.stat().st_size / 2**20:.1f} MiB)")
