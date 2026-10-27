@@ -2,7 +2,7 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-# build/: only the spec, version resource and build script are tracked;
+# build/: only the spec, version resource, build scripts and installer files are tracked;
 # PyInstaller's work dir (build/out) and scratch scripts stay local.
 build/*
 !build/suite.spec
@@ -10,6 +10,10 @@ build/*
 !build/build.bat
 !build/nuitka_build.py
 !build/nuitka_data.py
+!build/installer.iss
+!build/make_installer.py
+!build/installer_assets/
+!build/installer_assets/*.bmp
 dist/
 *.spec.bak
 # PII / runtime data — never commit
