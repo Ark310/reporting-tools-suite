@@ -10,6 +10,10 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-d97757?logo=anthropic)
 
+<!-- showcase:banner:start -->
+> 🧭 Part of **Abdul Raqeeb Khatri's portfolio**: [📂 Hub](https://github.com/Ark310/portfolio) · [🌐 Site](https://ark310.github.io) · [💼 Experience](https://github.com/Ark310/experience)
+<!-- showcase:banner:end -->
+
 ## Overview
 
 By October 2026 a support team was running four separate desktop tools against two internal
@@ -31,6 +35,20 @@ that session.
 The hard rule from the design spec: **no app's behaviour or metric calculation may change.** All
 ten intended differences are listed in the spec. A golden-output harness compares the suite's
 copy of each app against the original on recorded inputs.
+
+<!-- showcase:why-impact:start -->
+## 💡 Why I Built It
+
+A support team ran four separate reporting tools against two internal portals, each with its own window, sign-in and credential store. Once the support portal required a 30-second authenticator code, a morning of reporting meant typing codes again and again. I wanted one app with one sign-in per launch, without changing how any report is calculated.
+
+## 📈 Impact
+
+- Four desktop tools merged into one window with a single shared sign-in. The live smoke test showed exactly one 2FA prompt per session across all four apps.
+- Every metric preserved: each app's original tests run in the merged tree (1,613 passing on day one), and a golden-output harness compares the suite's copies against the originals.
+- Shipped as a natively compiled Nuitka build with a per-user installer that needs no admin rights. Passwords live only in Windows Credential Manager.
+
+`4 apps → 1` · `1 sign-in per launch` · `62 commits in 15 days`
+<!-- showcase:why-impact:end -->
 
 ## Features
 
@@ -193,6 +211,14 @@ never part of the history.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+<!-- showcase:footer:start -->
+---
+
+<p align="center"><a href="https://github.com/Ark310/portfolio">← Back to the portfolio hub</a> · <a href="https://ark310.github.io">Interactive site</a> · <a href="https://github.com/Ark310/experience">Experience</a></p>
+
+**Related projects:** [Report Downloader](https://github.com/Ark310/report-downloader) · [Weekly Time Reports](https://github.com/Ark310/weekly-time-reports) · [Resource Matrix](https://github.com/Ark310/resource-matrix) · [Incident Report Scraper](https://github.com/Ark310/incident-report-scraper)
+<!-- showcase:footer:end -->
 
 ## Author
 
