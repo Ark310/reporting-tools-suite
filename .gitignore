@@ -24,3 +24,21 @@ output/
 *.log
 client_key.json
 .playwright-mcp/
+
+# portfolio additions
+venv/
+env/
+build/out/
+*.exe
+*.zip
+.env
+.env.*
+*.xlsx
+*.csv
+!tests/apps/wtr/fixtures/portal/*.csv
+docs/user-guide/screens/*.png
+docs/user-guide/*.pdf
+docs/SECURITY-REPORT.pdf
+.superpowers/
+.claude/
+settings.local.json
