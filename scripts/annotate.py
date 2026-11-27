@@ -157,10 +157,6 @@ def annotate(sid: str, spec: dict) -> Path:
     shot = blur_regions(shot, meta["blur"])
 
     W, H = shot.size
-    canvas = Image.new("RGB", (W + 2 * MARGIN, H + 2 * MARGIN), FRAME_BG)
-    canvas.paste(shot, (MARGIN, MARGIN))
-    d = ImageDraw.Draw(canvas)
-    d.rectangle([MARGIN - 1, MARGIN - 1, MARGIN + W, MARGIN + H], outline=FRAME_LINE)
 
     rects = meta["rects"]
     callouts = spec.get("callouts", [])
@@ -179,17 +175,28 @@ def annotate(sid: str, spec: dict) -> Path:
 
     placed, legend = [], {}
     for n, (co, r) in enumerate(zip(callouts, targets), 1):
-        if "at" in co:
-            c = tuple(co["at"])
+        at = co.get("at")
+        if at and -MARGIN <= at[0] <= W + MARGIN and -MARGIN <= at[1] <= H + MARGIN:
+            c = tuple(at)                  # an exact spot, unless the screen has since changed size
         else:
             c = place(r, co.get("side"), (W, H), placed, targets)
         placed.append(c)
         legend[str(n)] = co["label"]
-    shift = lambda p: (p[0] + MARGIN, p[1] + MARGIN)        # noqa: E731
+    # The frame grows wherever a number sits outside the screenshot, so no callout is ever cut off.
+    reach = DIAMETER / 2 + 8
+    left = max(MARGIN, int(math.ceil(reach - min([c[0] for c in placed] or [0]))))
+    top = max(MARGIN, int(math.ceil(reach - min([c[1] for c in placed] or [0]))))
+    right = max(MARGIN, int(math.ceil(max([c[0] for c in placed] or [0]) + reach - W)))
+    bottom = max(MARGIN, int(math.ceil(max([c[1] for c in placed] or [0]) + reach - H)))
+    canvas = Image.new("RGB", (left + W + right, top + H + bottom), FRAME_BG)
+    canvas.paste(shot, (left, top))
+    d = ImageDraw.Draw(canvas)
+    d.rectangle([left - 1, top - 1, left + W, top + H], outline=FRAME_LINE)
+    shift = lambda p: (p[0] + left, p[1] + top)        # noqa: E731
     for c, r in zip(placed, targets):
         x, y, w, h = r
         if not (x <= c[0] <= x + w and y <= c[1] <= y + h):    # a number inside its target needs no arrow
-            rr = [r[0] + MARGIN, r[1] + MARGIN, r[2], r[3]]
+            rr = [r[0] + left, r[1] + top, r[2], r[3]]
             draw_arrow(d, shift(c), arrow_end(shift(c), rr))
     for n, c in enumerate(placed, 1):
         draw_circle(d, shift(c), n)

@@ -8,7 +8,6 @@
     "4": "Reports portal: the same, for the Reports portal.",
     "5": "Last run: when this app last made a report.",
     "6": "Open output: opens the folder or file the app made.",
-    "7": "About: the version of the suite and of each app.",
-    "8": "Help: opens this guide."
+    "7": "Help: opens this guide. Its menu also has About, with the version of the suite and of each app."
   }
 }

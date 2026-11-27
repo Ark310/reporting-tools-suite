@@ -36,7 +36,8 @@ build/out/
 *.xlsx
 *.csv
 !tests/apps/wtr/fixtures/portal/*.csv
-docs/user-guide/screens/*.png
+# docs/user-guide/screens/*.png are committed: captured in a sandbox with made-up data and the
+# Contoso placeholder brand, then blurred and annotated (raw-screens/ above stays ignored).
 docs/user-guide/*.pdf
 docs/SECURITY-REPORT.pdf
 .superpowers/

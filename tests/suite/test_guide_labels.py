@@ -150,7 +150,7 @@ def test_every_screenshot_is_used_once_with_a_full_legend():
 def test_guide_never_points_at_raw_screens():
     for ref in re.findall(r'src="([^"]+)"', _guide_text()):
         assert "raw-screens" not in ref
-        assert ref == "logo" or ref.startswith("screens/")
+        assert ref in ("logo", "../../reporting_suite/assets/Contoso-logo.png") or ref.startswith("screens/")
 
 
 def test_guide_has_no_secrets_or_real_accounts():

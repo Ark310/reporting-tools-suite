@@ -305,12 +305,17 @@ def shot_settings(c: Ctx) -> None:
     s.banner.hide()
     settle(400)
     capture("settings-filled", w, _settings_aliases(w))
-    # The app notes further down.
+    # The app notes further down, in two pictures so every numbered card is on screen:
+    # the first two cards (top), then the last two (bottom; callouts numbered on from 3).
+    cards = list(s.app_sections.values())
+    al = {f"app{i}": card for i, card in enumerate(cards)}
+    al["importButton"] = s.import_button
+    scroll.verticalScrollBar().setValue(max(0, cards[0].mapTo(scroll.widget(), QPoint(0, 0)).y() - 30))
+    settle(400)
+    capture("settings-apps", w, al)
     scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
     settle(400)
-    al = {f"app{i}": card for i, card in enumerate(s.app_sections.values())}
-    al["importButton"] = s.import_button
-    capture("settings-apps", w, al)
+    capture("settings-apps-2", w, al)
     scroll.verticalScrollBar().setValue(0)
 
 

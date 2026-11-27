@@ -59,7 +59,7 @@ def embed_images(html: str) -> str:
             return m.group(0)
         if "raw-screens" in ref:
             raise SystemExit(f"refusing to embed an unblurred picture: {ref}")
-        if ref == "logo":
+        if ref == "logo" or (GUIDE_DIR / ref).resolve() == LOGO.resolve():   # the real file, so the HTML works too
             path = LOGO
         elif ref.startswith("screens/"):
             path = GUIDE_DIR / ref

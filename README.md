@@ -201,10 +201,12 @@ originals.
 ## Note on what is not in this repo
 
 The employer's logo, and everything generated from it (splash fragments, icon, installer art),
-was replaced by a neutral placeholder. The user-guide **screenshots were removed**: real data in
-them was blurred, but every shot still showed the company name, logo and portal domain.
-`docs/user-guide/guide.html` and the callout legends remain, and the screenshots can be recaptured
-with `scripts/capture_screens.py`. The golden harness's recorded inputs and baselines
+was replaced by a neutral placeholder. The original user-guide screenshots were removed: real data in
+them was blurred, but every shot still showed the company name, logo and portal domain. The 28
+screenshots in [`docs/user-guide/screens/`](docs/user-guide/screens) were **recaptured** with
+`scripts/capture_screens.py` in a sealed sandbox (a throwaway Windows profile, an in-memory keyring,
+and made-up clients, staff, hours and incidents), with the Contoso placeholder brand, then blurred
+and annotated by `scripts/annotate.py`. The golden harness's recorded inputs and baselines
 (`tests/golden/.data/`), the built user-guide and security-report PDFs, and all build output were
 never part of the history.
 
